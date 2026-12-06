@@ -1,7 +1,8 @@
 # M0 Spike Report
 
-> Status: **PARTIAL — day 1 of 3-day pull requirement complete** (2026-12-06 UTC).
-> Days 2–3 pulls pending to confirm stability of counts/shapes.
+> Status: **PARTIAL — 2 of 3 pulls complete.** Day 1 2026-12-06 ~03:00Z; day 2
+> 2026-12-06T18:54Z (~16 h later — same UTC date, next AEST/AEDT date; counted as day 2,
+> fixtures suffixed with UTC pull time). Day 3 pending on a later UTC date.
 > Tools: curl + jq + python3 + DuckDB. No Rust, no app code, per M0 rules.
 
 ## Headline findings
@@ -88,6 +89,45 @@ honoured** (206 + `content-range`), preflight even allows `Authorization` (priva
 datasets reachable with a token — though a browser token remains out of design).
 If the dataset is ever public, a WASM trends page needs zero extra infra.
 
+## Day 2 stability check (2026-12-06T18:54Z)
+
+Fixtures: `fixtures/*-2026-12-06T1854Z.json`. All 8 calls 200 first try (NSW token +
+`prices` + `lovs` + `prices/new`; VIC 4 endpoints). Token `expires_in` 43199 again.
+
+**Schemas: unchanged.** Identical key sets at every level for every endpoint (NSW
+station/price/location keys, lovs top-level keys; VIC detail/station/price/reference
+keys). No new or missing fields; no type changes (`code` string, `stationcode` int).
+
+| Metric | Day 1 | Day 2 | Note |
+|---|---|---|---|
+| NSW stations (prices) | 3,293 | 3,292 | −1, see below |
+| NSW price rows | 10,575 | 10,559 | −16 (4 from removed station, 12 dropped fuel rows elsewhere) |
+| NSW lovs stations / brands / fuels | 3,343 / 83 / 16 | same | |
+| NSW ACT stations (address rule) | 69 | 69 | |
+| NSW `state` values | all "NSW" | all "NSW" | still 0 TAS |
+| NSW `stationid`/`brandid` populated | 0% | 0% | |
+| NSW join orphans (`stationcode`→`code`) | 0 | 0 | |
+| NSW `price==0` rows | 900 EV | 900 EV | |
+| NSW freshest `lastupdated` (as UTC) | — | 18:50:07 | 4 min before pull → UTC reconfirmed |
+| VIC stations / fuel rows | 1,762 / 7,329 | same | 0 stations added/removed |
+| VIC `isAvailable:false` | 235 | 227 | |
+| VIC ref stations / types / brands | 1,763 / 11 / 108 | same | 0 brand ids added/removed |
+| VIC `updatedAt` max | 2026-12-05T02:57Z | 2026-12-05T17:15Z | ~25.6 h before pull (≥24 h delay) |
+| VIC `updatedAt` min | 2026-12-04T19:00Z | same | some stations not updated in 2 days |
+
+**Mapping coverage:** 0 unmapped fuel codes and 0 unmapped brands (NSW names, VIC
+`brandId`s) against `fuel_types.csv` / `brands.csv` — the run-failing rule would pass.
+
+**Station dropped from `prices` but kept in `lovs`:** NSW `code` 17128 (7-Eleven
+Prairiewood) — last `lastupdated` 2026-12-04T02:21Z — vanished from `prices` while
+still listed in `lovs`. Real-world evidence for the delisted-station / `last_seen`
+rule: absence from the prices feed ≠ closure; reference data lags. Fuel rows also
+disappear individually (12 rows from stations still present).
+
+**TAS probe (`prices/new`):** returned `{"stations":[],"prices":[]}` — called seconds
+after the full `prices` call, so "new since last call" was empty; inconclusive. Bulk
+`prices` still has 0 TAS. Day 3 should call `prices/new` *before* `prices`.
+
 ## Open items / recommended addenda
 
 1. **TAS coverage — RESOLVED 2026-12-06: descoped from v1.** TAS exists upstream
@@ -101,5 +141,6 @@ If the dataset is ever public, a WASM trends page needs zero extra infra.
    If they ever appear in prices, decide split vs passthrough.
 4. **`suburb`/`postcode` derivation** — address-suffix parse for both sources; needs
    the edge-case rules noted above.
-5. **`stations.geojson` + `first_seen`/`last_seen` semantics** — per ADDENDUM-002/001.
-6. Re-pull on days 2–3; append stability deltas (counts, schemas) to this report.
+5. **`stations.geojson` + `first_seen`/`last_seen` semantics** — per the settled data-model decisions.
+6. Day 2 done (stable, see above). Day 3 pull on a later UTC date; run `prices/new`
+   before `prices` so the TAS probe is meaningful.
