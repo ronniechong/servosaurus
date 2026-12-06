@@ -1,0 +1,28 @@
+source,source_code,canonical_code,name,category
+fuelcheck,U91,U91,Unleaded 91,petrol
+fuelcheck,E10,E10,Ethanol 94,petrol
+fuelcheck,E85,E85,Ethanol 105,petrol
+fuelcheck,P95,P95,Premium 95,petrol
+fuelcheck,P98,P98,Premium 98,petrol
+fuelcheck,E10-U91,E10-U91,Ethanol 94 / Unleaded 91,compound
+fuelcheck,P95-P98,P95-P98,Premium 95 / Premium 98,compound
+fuelcheck,DL,DL,Diesel,diesel
+fuelcheck,PDL,PDL,Premium Diesel,diesel
+fuelcheck,B20,B20,Biodiesel 20,diesel
+fuelcheck,DL-PDL,DL-PDL,Diesel / Premium Diesel,compound
+fuelcheck,LPG,LPG,Liquefied Petroleum Gas,gas
+fuelcheck,CNG,CNG,Compressed Natural Gas,gas
+fuelcheck,LNG,LNG,Liquefied Natural Gas,gas
+fuelcheck,EV,EV,Electric vehicle charging,electric
+fuelcheck,H2,H2,Hydrogen,electric
+servosaver,U91,U91,Unleaded 91,petrol
+servosaver,P95,P95,Premium Unleaded 95,petrol
+servosaver,P98,P98,Premium Unleaded 98,petrol
+servosaver,E10,E10,Ethanol 10,petrol
+servosaver,E85,E85,Ethanol 85,petrol
+servosaver,DSL,DL,Diesel,diesel
+servosaver,PDSL,PDL,Premium Diesel,diesel
+servosaver,B20,B20,Biodiesel 20,diesel
+servosaver,LPG,LPG,Liquefied Petroleum Gas,gas
+servosaver,LNG,LNG,Liquefied Natural Gas,gas
+servosaver,CNG,CNG,Compressed Natural Gas,gas

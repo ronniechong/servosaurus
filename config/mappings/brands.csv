@@ -1,0 +1,186 @@
+source,source_key,canonical_brand,note
+fuelcheck,24Xpress logo,24Xpress,
+fuelcheck,7-Eleven,7-Eleven,
+fuelcheck,AGL,AGL,
+fuelcheck,APCO,APCO,
+fuelcheck,APW,APW,
+fuelcheck,ASTRON,ASTRON,
+fuelcheck,AUS Petroleum,AUS Petroleum,
+fuelcheck,Ampol,Ampol,
+fuelcheck,Ampol Breeze,Ampol Breeze,
+fuelcheck,Ampol Foodary,Ampol Foodary,
+fuelcheck,Arko Energy,Arko Energy,
+fuelcheck,BOOST FUEL BERMAGUI,Boost Fuel,
+fuelcheck,BP,BP,
+fuelcheck,Bangalow General Store,Bangalow General Store,
+fuelcheck,Bargo Petroleum,Bargo Petroleum,
+fuelcheck,Bendalong General Store,Bendalong General Store,
+fuelcheck,Boost Fuel,Boost Fuel,
+fuelcheck,Bribbaree Servo,Bribbaree Servo,
+fuelcheck,Budget,Budget,
+fuelcheck,Caltex,Caltex,
+fuelcheck,Calvi Petrol,Calvi Petrol,
+fuelcheck,ChargePoint,ChargePoint,ev-network
+fuelcheck,Chargefox,Chargefox,ev-network
+fuelcheck,Coral Petroleum,Coral Petroleum,
+fuelcheck,Costco,Costco,
+fuelcheck,EBM Ampol,EBM Ampol,
+fuelcheck,EG Ampol,EG Ampol,
+fuelcheck,EVUp,EVUp,ev-network
+fuelcheck,EZ Fuel,EZ Fuel,
+fuelcheck,Enhance,Enhance,
+fuelcheck,Everty,Everty,ev-network
+fuelcheck,Evie Networks,Evie Networks,ev-network
+fuelcheck,Exploren,Exploren,ev-network
+fuelcheck,Greens Mandurama,Greens Mandurama,
+fuelcheck,HopeFuel,HopeFuel,
+fuelcheck,IOR Group,IOR Group,
+fuelcheck,Independent,Independent,
+fuelcheck,Independent EV,Independent EV,ev-network
+fuelcheck,Infinity,Infinity,
+fuelcheck,Inland Petroleum,Inland Petroleum,
+fuelcheck,JOLT,JOLT,ev-network
+fuelcheck,Liberty,Liberty,
+fuelcheck,Linmac Co Pty Ltd,Linmac Co Pty Ltd,needs-review
+fuelcheck,Little Servo Clunes,Little Servo Clunes,
+fuelcheck,Lowes,Lowes,
+fuelcheck,MATEX FUEL,MATEX FUEL,
+fuelcheck,Metro Fuel,Metro Fuel,
+fuelcheck,Mobil,Mobil,
+fuelcheck,Mobil 1 Carlingford Car Care,Mobil,
+fuelcheck,NHF,NHF,
+fuelcheck,NRMA,NRMA,ev-network
+fuelcheck,Octane Plus Fuels,Octane Plus Fuels,
+fuelcheck,PK's,PK's,
+fuelcheck,Payless Fuel,Payless Fuel,
+fuelcheck,Pearl Energy,Pearl Energy,
+fuelcheck,Powerfuel,Powerfuel,
+fuelcheck,Prime,Prime,
+fuelcheck,Reddy Express,Reddy Express,
+fuelcheck,Roo Petroleum,Roo Petroleum,
+fuelcheck,Rural Fuel,Rural Fuel,
+fuelcheck,Shell,Shell,
+fuelcheck,Shell Express,Shell Express,
+fuelcheck,Solo,Solo,
+fuelcheck,South West,South West,
+fuelcheck,Speedway,Speedway,
+fuelcheck,Supreme Fuel,Supreme Fuel,
+fuelcheck,TEMCO Petroleum,TEMCO Petroleum,
+fuelcheck,Tesla,Tesla,ev-network
+fuelcheck,The Major,The Major,
+fuelcheck,Tinonee General Store,Tinonee General Store,
+fuelcheck,Transwest Fuels,Transwest Fuels,
+fuelcheck,U-Go,U-Go,
+fuelcheck,Ultra Petroleum,Ultra Petroleum,
+fuelcheck,United,United,
+fuelcheck,Vultra Energy,Vultra Energy,
+fuelcheck,Westside,Westside,
+fuelcheck,Woodham Petroleum,Woodham Petroleum,
+servosaver,a03Ol00000doxsrIAA,24Xpress,major
+servosaver,a03Ol00000NiMxWIAV,7-Eleven,major
+servosaver,a03Ol00000ZUXbuIAH,Aafcans,independent
+servosaver,a03Ol00000NiMxVIAV,Ampol,major
+servosaver,a03Ol00000OhlFZIAZ,Apco Service Stations,independent
+servosaver,a03Ol00000WQT5dIAH,Apollo Fuel,independent
+servosaver,a03Ol00000XLdGHIA1,Arrow Petroleum,independent
+servosaver,a03Ol00000NiMxhIAF,Astron,major
+servosaver,a03Ol00000NiMxUIAV,Atlas,major
+servosaver,a03Ol00000QwiueIAB,Auto Plus More,independent
+servosaver,a03Ol00000YMHHxIAP,Avoca milkbar,independent
+servosaver,a03Ol00000YU0tTIAT,Belmont Petroleum,independent
+servosaver,a03Ol00000W7OeJIAV,Bentleys Fuel Service,independent
+servosaver,a03Ol00000Xry34IAB,Bestway Petroleum,independent
+servosaver,a03Ol00000NiMxiIAF,Better Choice,major
+servosaver,a03Ol00000Vo9cYIAR,Bittern Motors,independent
+servosaver,a03Ol00000P7U6DIAV,Bowser Bean,independent
+servosaver,a03Ol00000NiMxTIAV,Bp,major
+servosaver,a03Ol00000Sej9aIAB,BP Bowser Bean,major
+servosaver,a03Ol00000WEbdCIAT,Brighton Petroleum,independent
+servosaver,a03Ol00000NiMxSIAV,Burk,major
+servosaver,a03Ol00000ixN8xIAE,Buxton Servo,independent
+servosaver,a03Ol00000WDEFgIAP,Caledonian Garage,independent
+servosaver,a03Ol00000NiMxlIAF,Caltex,major
+servosaver,a03Ol00000RQndTIAT,Carmody Petroleum,independent
+servosaver,a03Ol00000fYDo1IAG,"Charlton Tyre, Battery & Fuel",independent
+servosaver,a03Ol00000NiMxnIAF,Costco,major
+servosaver,a03Ol00000VrFByIAN,Cranbo,independent
+servosaver,a03Ol00000V4CtaIAF,Dayef,independent
+servosaver,a03Ol00000TSpuwIAD,Dayef  Petroleum,independent
+servosaver,a03Ol00000RMeH0IAL,Des Brown Service Centre,independent
+servosaver,a03Ol00000UZdzkIAD,Eagle Group,independent
+servosaver,a03Ol00000NiMxoIAF,EG Ampol,major
+servosaver,a03Ol00000aaJPCIA2,Emmetts Rupanyup,independent
+servosaver,a03Ol00000OuYHJIA3,Endeavour Energy Fuels,independent
+servosaver,a03Ol00000cF6ATIA0,Eta Petroleum,independent
+servosaver,a03Ol00000UwY01IAF,Fast Fuel,independent
+servosaver,a03Ol00000e04B5IAI,French Island Fuel,independent
+servosaver,a03Ol00000d892rIAA,FTR,independent
+servosaver,a03Ol00000WHHy5IAH,Fuel Plus,independent
+servosaver,a03Ol00000TAjMXIA1,Fuel Zone,independent
+servosaver,a03Ol00000XOjx4IAD,Fusion,independent
+servosaver,a03Ol00000YIuxtIAD,Fusion Fuel,independent
+servosaver,a03Ol00000OrwknIAB,GEL Motors,independent
+servosaver,a03Ol00000jpLQHIA2,Goughs Bay Fuel,independent
+servosaver,a03Ol00000S7ZNVIA3,Haddon General Store,independent
+servosaver,a03Ol00000XKfX3IAL,Harrison's Fuel & Cafe,independent
+servosaver,a03Ol00000Xh2OXIAZ,Hilditch Fuels,independent
+servosaver,a03Ol00000li38nIAA,Howqua Valley Holiday Park,independent
+servosaver,a03Ol00000NiMxgIAF,Independent,major
+servosaver,a03Ol00000PNLVBIA5,iOR,independent
+servosaver,a03Ol00000a8mvaIAA,Jamieson Service Station,independent
+servosaver,a03Ol00000RnmwqIAB,Jamieson Service Station,independent;duplicate-name
+servosaver,a03Ol00000ZlcldIAB,Jasbe Petroleum,major
+servosaver,a03Ol00000Rb2uXIAR,Jerusalem Creek Marina & Holiday Park,independent
+servosaver,a03Ol00000fMbULIA0,K&S Fuels,independent
+servosaver,a03Ol00000mCXz4IAG,LHHP,independent
+servosaver,a03Ol00000NiMxKIAV,Liberty,major
+servosaver,a03Ol00000PoHGzIAN,Little Sam's Service Station,independent
+servosaver,a03Ol00000ZFy4XIAT,Lmct+,independent
+servosaver,a03Ol00000NiMxuIAF,Lowes,major
+servosaver,a03Ol00000XOdqEIAT,MEDCO,independent
+servosaver,a03Ol00000SW2jJIAT,METCO,independent
+servosaver,a03Ol00000NiMxJIAV,Metro Fuel,major
+servosaver,a03Ol00000NiMxvIAF,Metro Petroleum,major
+servosaver,a03Ol00000Ti59lIAB,Mildura Servo,independent
+servosaver,a03Ol00000NiMyBIAV,Mobil,independent
+servosaver,a03Ol00000PGw01IAD,Mogas,independent
+servosaver,a03Ol00000XIeSDIA1,Morgan Fuel,independent
+servosaver,a03Ol00000SSmkoIAD,Mortimer Petroleum,independent
+servosaver,a03Ol00000cw6C2IAI,Moyhu Fuel,independent
+servosaver,a03Ol00000XNUaMIAX,Navarre General Store,independent
+servosaver,a03Ol00000e8GDTIA2,Nowa Nowa General Store & LPO,independent
+servosaver,a03Ol00000O13SjIAJ,On The Run,major
+servosaver,a03Ol00000OjcHrIAJ,Pacific Fuel Solutions,independent
+servosaver,a03Ol00000NiMyAIAV,Pearl Energy,major
+servosaver,a03Ol00000QXZrJIAX,Peninsula Gas & Fuel,independent
+servosaver,a03Ol00000NiMy9IAF,Perrys,major
+servosaver,a03Ol00000XQXBpIAP,Powerfuel,independent
+servosaver,a03Ol00000f8xkrIAA,Prime Route,independent
+servosaver,a03Ol00000abDuXIAU,Recharge Petroleum,independent
+servosaver,a03Ol00000NiMy7IAF,Reddy Express,major
+servosaver,a03Ol00000Pf5BpIAJ,Refueling Solutions,independent
+servosaver,a03Ol00000NiMyDIAV,Riordan Fuels,independent
+servosaver,a03Ol00000aoQ7RIAU,Riverland Milk & Trading,independent
+servosaver,a03Ol00000ZKGJ1IAP,RM Dixon And Sons,independent
+servosaver,a03Ol00000QITPZIA5,R R D Fuels,independent
+servosaver,a03Ol00000n8v4wIAA,RR Fuels,independent
+servosaver,a03Ol00000NiMxdIAF,Shell,major
+servosaver,a03Ol00000Sets5IAB,Shell Bowser Bean,major
+servosaver,a03Ol00000nG3LtIAK,Shell Express,major
+servosaver,a03Ol00000PUOOIIA5,SINOPEC,independent
+servosaver,a03Ol00000ZAwD3IAL,Smythesdale Fuel Station,independent
+servosaver,a03Ol00000TdV1dIAF,Snake valley milkbar,independent
+servosaver,a03Ol00000PhFjoIAF,Solo,independent
+servosaver,a03Ol00000W3ULiIAN,Somerville Servo 24/7,independent
+servosaver,a03Ol00000Zw2lFIAR,Southern Fuels,independent
+servosaver,a03Ol00000NiMxyIAF,Speedway,major
+servosaver,a03Ol00000VhTL3IAN,Texan Petroleum,independent
+servosaver,a03Ol00000P3Tv7IAF,The Grampians Store Pomonal,independent
+servosaver,a03Ol00000WHSf1IAH,Timberline General Store,independent
+servosaver,a03Ol00000NiMy1IAF,U-Go,major
+servosaver,a03Ol00000NiMy3IAF,United,major
+servosaver,a03Ol00000NiMxtIAF,Vibe,major
+servosaver,a03Ol00000QnHf5IAF,Viva Energy,independent
+servosaver,a03Ol00000XQnJrIAL,WongaPark,independent
+servosaver,a03Ol00000NiMy6IAF,X Convenience,major
+servosaver,a03Ol00000eEYlxIAG,YGS,independent
