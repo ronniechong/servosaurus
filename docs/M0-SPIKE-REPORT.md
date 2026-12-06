@@ -1,8 +1,9 @@
 # M0 Spike Report
 
-> Status: **PARTIAL — 2 of 3 pulls complete.** Day 1 2026-12-06 ~03:00Z; day 2
-> 2026-12-06T18:54Z (~16 h later — same UTC date, next AEST/AEDT date; counted as day 2,
-> fixtures suffixed with UTC pull time). Day 3 pending on a later UTC date.
+> Status: **COMPLETE — 2 pulls; third pull waived.** Day 1 2026-12-06 ~03:00Z; day 2
+> 2026-12-06T18:54Z (~16 h later, next AEST/AEDT date; fixtures suffixed with UTC pull
+> time). Both pulls fell on one UTC date, so cross-UTC-midnight behaviour (`prices/new`
+> daily reset, snapshot date boundary) and the TAS `prices/new` probe move to the M1 soak.
 > Tools: curl + jq + python3 + DuckDB. No Rust, no app code, per M0 rules.
 
 ## Headline findings
@@ -142,5 +143,5 @@ after the full `prices` call, so "new since last call" was empty; inconclusive. 
 4. **`suburb`/`postcode` derivation** — address-suffix parse for both sources; needs
    the edge-case rules noted above.
 5. **`stations.geojson` + `first_seen`/`last_seen` semantics** — per the settled data-model decisions.
-6. Day 2 done (stable, see above). Day 3 pull on a later UTC date; run `prices/new`
-   before `prices` so the TAS probe is meaningful.
+6. Day 2 done (stable, see above); third pull waived. M1 soak must observe a UTC-midnight
+   rollover and run `prices/new` before `prices` so the TAS probe is meaningful.
