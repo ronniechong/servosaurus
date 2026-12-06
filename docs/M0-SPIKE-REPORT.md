@@ -3,7 +3,7 @@
 > Status: **COMPLETE — 2 pulls; third pull waived.** Day 1 2026-12-06 ~03:00Z; day 2
 > 2026-12-06T18:54Z (~16 h later, next AEST/AEDT date; fixtures suffixed with UTC pull
 > time). Both pulls fell on one UTC date, so cross-UTC-midnight behaviour (`prices/new`
-> daily reset, snapshot date boundary) and the TAS `prices/new` probe move to the M1 soak.
+> daily reset, snapshot date boundary) moves to the M1 soak.
 > Tools: curl + jq + python3 + DuckDB. No Rust, no app code, per M0 rules.
 
 ## Headline findings
@@ -127,16 +127,15 @@ disappear individually (12 rows from stations still present).
 
 **TAS probe (`prices/new`):** returned `{"stations":[],"prices":[]}` — called seconds
 after the full `prices` call, so "new since last call" was empty; inconclusive. Bulk
-`prices` still has 0 TAS. Day 3 should call `prices/new` *before* `prices`.
+`prices` still has 0 TAS. Probe dropped (TAS descoped; see item 1).
 
 ## Open items / recommended addenda
 
 1. **TAS coverage — RESOLVED 2026-12-06: descoped from v1.** TAS exists upstream
    (live consumer site; `prices/nearby` returns real TAS stations) but the bulk
    endpoints (`prices`, `prices/new`, `lovs`) exclude it and `nearby` caps at 10
-   results/call — no quota-feasible bulk path. Scope is now NSW+ACT+VIC; a
-   `prices/new`/nearby probe runs during remaining M0 pulls so re-scoping is a
-   one-line change if the bulk feed ever provides TAS.
+   results/call — no quota-feasible bulk path. Scope is now NSW+ACT+VIC. No ongoing
+   TAS probe; revisit only if the provider announces TAS in the bulk feed.
 2. **EV zero-price handling** — exclude or mark free; decide before normalisation.
 3. **Compound fuel codes** — currently unused; mapping keeps them canonical-identity.
    If they ever appear in prices, decide split vs passthrough.
@@ -144,4 +143,4 @@ after the full `prices` call, so "new since last call" was empty; inconclusive. 
    the edge-case rules noted above.
 5. **`stations.geojson` + `first_seen`/`last_seen` semantics** — per the settled data-model decisions.
 6. Day 2 done (stable, see above); third pull waived. M1 soak must observe a UTC-midnight
-   rollover and run `prices/new` before `prices` so the TAS probe is meaningful.
+   rollover (`prices/new` reset, snapshot date boundary).
