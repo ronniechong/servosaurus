@@ -90,8 +90,12 @@ If the dataset is ever public, a WASM trends page needs zero extra infra.
 
 ## Open items / recommended addenda
 
-1. **TAS coverage** — absent from FuelCheck v2 today. Investigate product/subscription
-   options; otherwise descope TAS from v1. (Challenges §4.1, in-scope list §1.)
+1. **TAS coverage — RESOLVED 2026-12-06: descoped from v1.** TAS exists upstream
+   (live consumer site; `prices/nearby` returns real TAS stations) but the bulk
+   endpoints (`prices`, `prices/new`, `lovs`) exclude it and `nearby` caps at 10
+   results/call — no quota-feasible bulk path. Scope is now NSW+ACT+VIC; a
+   `prices/new`/nearby probe runs during remaining M0 pulls so re-scoping is a
+   one-line change if the bulk feed ever provides TAS.
 2. **EV zero-price handling** — exclude or mark free; decide before normalisation.
 3. **Compound fuel codes** — currently unused; mapping keeps them canonical-identity.
    If they ever appear in prices, decide split vs passthrough.
