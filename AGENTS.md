@@ -37,7 +37,9 @@ Daily history lives in a private Hugging Face dataset (Parquet snapshots), not i
    computation; unknown → shown as unknown.
 9. **The `data` branch is machine-owned.** Orphan branch, one commit per run, force-pushed.
    Never commit to it by hand; only the publish workflow writes it.
-10. **Unmapped fuel codes/brands fail the run.** Never drop unmapped values silently.
+10. **Unmapped fuel codes fail the run. Unmapped brands never fail it** — they pass through
+    as the source's display name and are listed in run metadata for review. Never drop
+    unmapped values silently.
 11. **All prices cents/litre; all timestamps stored UTC** — local time only for display.
 12. **Settled decisions are not silently changed.** If evidence says a decision is wrong,
     flag it and record the change explicitly.

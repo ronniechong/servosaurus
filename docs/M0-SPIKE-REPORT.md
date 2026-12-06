@@ -1,6 +1,6 @@
 # M0 Spike Report
 
-> Status: **COMPLETE — 2 pulls; third pull waived.** Day 1 2026-12-06 ~03:00Z; day 2
+> Status: **COMPLETE, signed off 2026-12-07 — 2 pulls; third pull waived.** Day 1 2026-12-06 ~03:00Z; day 2
 > 2026-12-06T18:54Z (~16 h later, next AEST/AEDT date; fixtures suffixed with UTC pull
 > time). Both pulls fell on one UTC date, so cross-UTC-midnight behaviour (`prices/new`
 > daily reset, snapshot date boundary) moves to the M1 soak.
@@ -65,6 +65,21 @@ comfortable for Pages + client-side filtering.
 `name` 100% · `state` 100% (but always "NSW") · `brandid` 0% · `stationid` 0%.
 `suburb`/`postcode` do not exist as fields — must be parsed from `address`
 (`… SUBURB ST 1234`); one edge case seen (`", NSW  2358, AU"` variant).
+
+## Station counts per state (day 2)
+
+| State | Stations with prices | Source |
+|---|---|---|
+| NSW | 3,223 | FuelCheck |
+| ACT | 69 | FuelCheck (address rule below) |
+| VIC | 1,762 | Servo Saver |
+| TAS | 0 | descoped |
+
+## VIC field population (prices endpoint, day 2)
+
+`id` 100% · `name` 100% · `address` 100% · `brandId` 100% · `contactPhone` 100% · `location` 100% · `openingHours` 35% (625/1762). Fuel rows: `price` 97% — the
+227 null prices are exactly the `isAvailable:false` rows. `suburb`/`postcode`
+are not fields — parse from `address` (`…, SUBURB, 1234`).
 
 ## ACT identification rule (proposed)
 
@@ -144,3 +159,13 @@ after the full `prices` call, so "new since last call" was empty; inconclusive. 
 5. **`stations.geojson` + `first_seen`/`last_seen` semantics** — per the settled data-model decisions.
 6. Day 2 done (stable, see above); third pull waived. M1 soak must observe a UTC-midnight
    rollover (`prices/new` reset, snapshot date boundary).
+7. **NSW EV rows are mostly stale** — 898 of 902 EV rows carry pre-2026 `lastupdated`
+   (some 2022) and 900 are priced 0. Likely exclude EV from v1 display; decide in M1.
+8. **NSW price outliers** — 7 non-EV rows < 100 c/L and 6 > 350 c/L (max 475). Needs a
+   plausibility range (flag, don't drop or alter) before display; decide in M1.
+9. **Brand mapping is non-blocking.** `brands.csv` holds overrides/aliases only. An
+   unmapped brand passes through as the source's display name (NSW `brand`, VIC
+   reference-data brand name via `brandId`; neither → unknown), is listed in run metadata
+   for later review, and never fails the run. 6 NSW lovs brands with zero stations
+   (e.g. `Coles Express`, `Caltex Woolworths`) are deliberately left unmapped. Fuel codes
+   stay strict: an unmapped fuel code fails the run.
