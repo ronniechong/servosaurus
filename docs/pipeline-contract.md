@@ -14,6 +14,8 @@ work/
   raw/<source>/fetch.json        # fetch manifest (§2)
   norm/<source>/stations.parquet # normalise output (§4)
   norm/<source>/prices.parquet
+  norm/<source>/unmapped_brands.json  # ["…"], written by the stations step
+  norm/<source>/stats.json            # counts, written by the prices step (§6)
   site/                          # files this run contributes to the data branch (§5)
 ```
 
@@ -84,7 +86,9 @@ duckdb -bail -c ".read pipeline/sql/normalise/<source>_stations.sql"
 duckdb -bail -c ".read pipeline/sql/normalise/<source>_prices.sql"
 ```
 
-Writes `work/norm/<source>/stations.parquet` and `prices.parquet`.
+Writes `work/norm/<source>/stations.parquet` and `prices.parquet`. The stations step
+also writes `unmapped_brands.json` and `work/site/stations/<source>.geojson`; the prices
+step (which runs second) writes `stats.json` and `work/site/latest/<state>.json`.
 
 ### 4.1 Stations — core columns
 
@@ -134,7 +138,7 @@ No back-filling: a field a source never provides is absent, not null-padded.
 
 ## 5. Site files (`work/site/` → `data` branch)
 
-Normalise also writes this run's site files:
+Normalise (and publish, for `meta/`) write this run's site files:
 
 ```
 work/site/latest/<state>.json         # nsw.json, act.json, vic.json — one per state in source
@@ -180,6 +184,9 @@ pipeline/publish/publish.sh <source>
    (serialised, never cancelled).
 
 Publish runs only after validate and normalise succeed. A failed run writes nothing.
+Publish writes `work/site/meta/<source>.json` itself, from `fetch.json`,
+`norm/<source>/stats.json` (`station_count`, `price_rows`, `excluded_ev_rows`,
+`outlier_rows`) and `norm/<source>/unmapped_brands.json`.
 
 `meta/<source>.json` (and `meta.json` = `{"generated_at": "…Z", "sources": {<source>: …}}`):
 
@@ -220,3 +227,12 @@ NSW projection: (2 × 3 + 1) × 31 = **217 calls/month** (< 250 M1 target).
 
 DuckDB CLI 2.0.1, `hf` CLI 2.5.0, Rust stable pinned via `rust-toolchain.toml`. Actions
 pinned by SHA.
+
+## 10. Tests
+
+- Each SQL/script lane ships `pipeline/tests/<lane>/test.sh`: runs from the repo root,
+  builds its own `work/` from `fixtures/` (synthesising `fetch.json` where needed), exits
+  non-zero on failure. CI runs every `pipeline/tests/*/test.sh`.
+- The Rust CLI is tested with `cargo test` against a local mock server — never the live
+  APIs.
+
