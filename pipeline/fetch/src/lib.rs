@@ -138,6 +138,11 @@ pub fn run(
         let _ = writeln!(log, "error: cannot create output directory: {err}");
         return EXIT_CONFIG;
     }
+    // Fail before spending quota if the output directory exists but is not writable.
+    if let Err(err) = probe_writable(&job.out) {
+        let _ = writeln!(log, "error: output directory is not writable: {err}");
+        return EXIT_CONFIG;
+    }
     let client = match Client::builder()
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(120))
@@ -449,6 +454,12 @@ pub fn nsw_request_timestamp(now: DateTime<Utc>) -> String {
 
 fn iso(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::Secs, true)
+}
+
+fn probe_writable(out: &Path) -> std::io::Result<()> {
+    let probe = out.join(".servo-fetch-write-probe");
+    fs::write(&probe, b"")?;
+    fs::remove_file(&probe)
 }
 
 fn write_manifest(out: &Path, manifest: &Manifest) -> Result<()> {

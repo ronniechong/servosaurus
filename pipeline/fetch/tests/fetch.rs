@@ -453,3 +453,29 @@ fn servosaver_without_endpoint_flags_exits_2() {
     assert_eq!(r.code, EXIT_CONFIG);
     assert!(server.requests().is_empty());
 }
+
+#[test]
+fn unwritable_output_directory_exits_2_before_any_request() {
+    use std::os::unix::fs::PermissionsExt;
+    let server = MockServer::start(vec![(VIC_PRICES, vec![ok(b"{}")])]);
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("raw");
+    std::fs::create_dir(&out).unwrap();
+    std::fs::set_permissions(&out, std::fs::Permissions::from_mode(0o555)).unwrap();
+    if std::fs::write(out.join("probe"), b"").is_ok() {
+        eprintln!("skipping: permissions not enforced for this user");
+        return;
+    }
+    let env = env_for(&server, None);
+    let lookup = |k: &str| env.get(k).cloned();
+    let mut log = Vec::new();
+    let command = Command::Servosaver {
+        out: out.clone(),
+        prices: true,
+        reference: false,
+    };
+    let code = run(&command, &lookup, &FakeClock::new(), &mut log);
+    std::fs::set_permissions(&out, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(code, EXIT_CONFIG);
+    assert!(server.requests().is_empty());
+}
