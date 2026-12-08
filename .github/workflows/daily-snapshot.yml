@@ -1,0 +1,80 @@
+name: daily-snapshot
+
+# Contract §7: snapshot the data branch's latest/*.json into a dated Parquet and upload it to
+# the private Hugging Face dataset. Reads the data branch only; never writes to git.
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DUCKDB_VERSION: "2.0.1"
+      DUCKDB_SHA256: "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca"
+      HF_HUB_VERSION: "2.5.0"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out data branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: data
+          path: work/data
+          persist-credentials: false
+
+      - name: Install DuckDB CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/duckdb.tar.gz \
+            "https://github.com/duckdb/duckdb/releases/download/v${DUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          echo "${DUCKDB_SHA256}  /tmp/duckdb.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/duckdb.tar.gz -C "$HOME/.local/bin" duckdb
+          rm -f /tmp/duckdb.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/duckdb" --version
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install hf CLI
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --quiet "huggingface_hub==${HF_HUB_VERSION}"
+          hf version
+
+      - name: Build snapshot
+        id: snapshot
+        run: |
+          set -euo pipefail
+          rel=$(pipeline/sql/snapshot/snapshot.sh)
+          echo "Built work/snapshot/$rel"
+          echo "path=$rel" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET: ${{ vars.HF_DATASET }}
+          SNAPSHOT_PATH: ${{ steps.snapshot.outputs.path }}
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          set -euo pipefail
+          [[ -n "${HF_TOKEN:-}" ]] || { echo "::error::HF_TOKEN secret is not set"; exit 1; }
+          [[ -n "${HF_DATASET:-}" ]] || { echo "::error::HF_DATASET repo variable is not set"; exit 1; }
+          # hf reads HF_TOKEN from the environment; never pass it as an argument.
+          hf upload "$HF_DATASET" "work/snapshot/$SNAPSHOT_PATH" "$SNAPSHOT_PATH" \
+            --repo-type dataset --commit-message "snapshot: $SNAPSHOT_PATH"
