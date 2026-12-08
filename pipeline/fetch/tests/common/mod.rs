@@ -20,7 +20,7 @@ pub const NSW_PRICES: &str = "/FuelPriceCheck/v2/fuel/prices";
 pub const NSW_LOVS: &str = "/FuelCheckRefData/v2/fuel/lovs";
 pub const VIC_PRICES: &str = "/fuel/prices";
 pub const VIC_STATIONS: &str = "/fuel/reference-data/stations";
-pub const VIC_TYPES: &str = "/fuel/reference-data/fuel-types";
+pub const VIC_TYPES: &str = "/fuel/reference-data/types";
 pub const VIC_BRANDS: &str = "/fuel/reference-data/brands";
 pub const REDIRECT_TARGET: &str = "/redirected";
 

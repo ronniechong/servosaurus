@@ -31,7 +31,7 @@ const NSW_LOVS_PATH: &str = "/FuelCheckRefData/v2/fuel/lovs";
 const VIC_PRICES_PATH: &str = "/fuel/prices";
 const VIC_REFERENCE: [(&str, &str); 3] = [
     ("reference-stations", "/fuel/reference-data/stations"),
-    ("reference-types", "/fuel/reference-data/fuel-types"),
+    ("reference-types", "/fuel/reference-data/types"),
     ("reference-brands", "/fuel/reference-data/brands"),
 ];
 
