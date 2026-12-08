@@ -492,3 +492,21 @@ fn redirects_are_not_followed() {
     assert!(!r.out.join("prices.json").exists());
     assert_eq!(r.manifest()["calls"], 1);
 }
+
+#[test]
+fn malformed_base_url_exits_2_without_counting_calls() {
+    let server = MockServer::start(vec![]);
+    for bad in ["not a url", "ftp://example.invalid", "http://"] {
+        let mut env = env_for(&server, None);
+        env.insert("VIC_BASE_URL".into(), bad.into());
+        let r = run_with(env, servosaver(true, false));
+        assert_eq!(r.code, EXIT_CONFIG, "{bad}");
+        assert!(r.log.contains("VIC_BASE_URL"), "{}", r.log);
+        assert!(r.clock.sleeps().is_empty());
+
+        let mut env = env_for(&server, None);
+        env.insert("NSW_BASE_URL".into(), bad.into());
+        let r = run_with(env, fuelcheck(false));
+        assert_eq!(r.code, EXIT_CONFIG, "{bad}");
+    }
+}

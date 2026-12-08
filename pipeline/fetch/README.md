@@ -52,7 +52,7 @@ the live APIs (NSW quota: 2,500 calls/month).
 
 - Network errors and HTTP 5xx: exponential backoff (1 s, 2 s), at most 3 attempts.
 - Servo Saver HTTP 429: wait a full 60 s, then retry (still at most 3 attempts).
-- Anything else — including 403 and a FuelCheck 429 — fails immediately.
+- Anything else — including 403, a FuelCheck 429 and any 3xx (redirects are not followed) — fails immediately.
 - Endpoints run in order and the run stops at the first failure.
 
 ### Exit codes
@@ -61,7 +61,7 @@ the live APIs (NSW quota: 2,500 calls/month).
 |---|---|
 | `0` | All requested endpoints saved |
 | `1` | An endpoint failed; earlier files may exist — later pipeline steps must not run |
-| `2` | Configuration error: missing env var, bad arguments, unusable `--out` |
+| `2` | Configuration error: missing env var, malformed base URL, bad arguments, missing or unwritable `--out` |
 
 ## Tests
 

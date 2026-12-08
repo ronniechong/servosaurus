@@ -233,12 +233,16 @@ impl Job {
                 _ => bail!("missing environment variable {key}"),
             }
         };
-        let base = |key: &str, default: &str| -> String {
-            env(key)
+        let base = |key: &str, default: &str| -> Result<String> {
+            let url = env(key)
                 .filter(|v| !v.trim().is_empty())
                 .unwrap_or_else(|| default.to_string())
                 .trim_end_matches('/')
-                .to_string()
+                .to_string();
+            match reqwest::Url::parse(&url) {
+                Ok(parsed) if matches!(parsed.scheme(), "http" | "https") => Ok(url),
+                _ => bail!("{key} is not a valid http(s) URL"),
+            }
         };
         match command {
             Command::Fuelcheck {
@@ -247,7 +251,7 @@ impl Job {
             } => Ok(Job {
                 source: Source::Fuelcheck,
                 out: out.clone(),
-                base_url: base("NSW_BASE_URL", NSW_DEFAULT_BASE_URL),
+                base_url: base("NSW_BASE_URL", NSW_DEFAULT_BASE_URL)?,
                 creds: Creds::Fuelcheck {
                     api_key: required("NSW_API_KEY")?,
                     basic_auth: required("NSW_BASIC_AUTH")?,
@@ -267,7 +271,7 @@ impl Job {
                 Ok(Job {
                     source: Source::Servosaver,
                     out: out.clone(),
-                    base_url: base("VIC_BASE_URL", VIC_DEFAULT_BASE_URL),
+                    base_url: base("VIC_BASE_URL", VIC_DEFAULT_BASE_URL)?,
                     creds: Creds::Servosaver {
                         consumer_id: required("VIC_CONSUMER_ID")?,
                     },
