@@ -8,3 +8,4 @@ dist/
 target/
 *.db
 .DS_Store
+work/
