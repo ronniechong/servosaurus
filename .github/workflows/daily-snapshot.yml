@@ -76,5 +76,9 @@ jobs:
           [[ -n "${HF_TOKEN:-}" ]] || { echo "::error::HF_TOKEN secret is not set"; exit 1; }
           [[ -n "${HF_DATASET:-}" ]] || { echo "::error::HF_DATASET repo variable is not set"; exit 1; }
           # hf reads HF_TOKEN from the environment; never pass it as an argument.
+          # Refuse to upload unless the dataset already exists and is private: hf upload would
+          # otherwise write to a public dataset, or create a missing one.
+          private=$(hf datasets info "$HF_DATASET" --expand private --json | jq -r '.private')
+          [[ $private == true ]] || { echo "::error::$HF_DATASET is missing or not private (private=$private)"; exit 1; }
           hf upload "$HF_DATASET" "work/snapshot/$SNAPSHOT_PATH" "$SNAPSHOT_PATH" \
-            --repo-type dataset --commit-message "snapshot: $SNAPSHOT_PATH"
+            --repo-type dataset --private --commit-message "snapshot: $SNAPSHOT_PATH"
