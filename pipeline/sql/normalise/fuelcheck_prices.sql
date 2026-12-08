@@ -24,7 +24,7 @@ WHERE source = 'fuelcheck';
 
 -- Validate already enforces this; guarded again so a skipped validate can't drop rows silently.
 CREATE TEMP TABLE check_fuel_codes AS
-SELECT error('unmapped_fuel_codes: ' || string_agg(DISTINCT r.fueltype, ',' ORDER BY r.fueltype))
+SELECT error('unmapped_fuel_codes: ' || coalesce(string_agg(DISTINCT r.fueltype, ',' ORDER BY r.fueltype), 'NULL'))
 FROM raw_prices r ANTI JOIN fuel_map m ON r.fueltype = m.source_code
 HAVING count(*) > 0;
 
