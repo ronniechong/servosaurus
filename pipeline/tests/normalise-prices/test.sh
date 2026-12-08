@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# Normalise-prices test: builds work/ from the day-2 fixtures, runs the prices step for both
+# Normalise-prices test: builds a scratch work/ from the day-2 fixtures, runs the prices step for both
 # sources (twice, for determinism) and asserts the contract via checks.sql.
 set -euo pipefail
 
-cd "$(git rev-parse --show-toplevel)"
-here=pipeline/tests/normalise-prices
+repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+here="$repo/pipeline/tests/normalise-prices"
 day2=2026-12-06T1854Z
 
 command -v duckdb >/dev/null || { echo "duckdb CLI not found on PATH" >&2; exit 1; }
 
-rm -rf work
+# Run in a throwaway root so a real work/ in the checkout is never touched.
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+mkdir -p "$root/config"
+cp -R "$repo/config/mappings" "$root/config/"
+ln -s "$repo/fixtures" "$root/fixtures"
+cd "$root"
+
 mkdir -p work/raw/fuelcheck work/raw/servosaver work/norm/fuelcheck work/norm/servosaver \
   work/site/stations work/site/latest
 
@@ -36,7 +43,7 @@ write_manifest fuelcheck prices lovs
 write_manifest servosaver prices reference-stations reference-types reference-brands
 
 for source in fuelcheck servosaver; do
-  stations_sql="pipeline/sql/normalise/${source}_stations.sql"
+  stations_sql="$repo/pipeline/sql/normalise/${source}_stations.sql"
   [[ -f $stations_sql ]] || stations_sql="$here/stub_${source}_stations.sql"
   echo "stations ($source): $stations_sql"
   duckdb -bail -c ".read $stations_sql"
@@ -49,8 +56,8 @@ outputs=(
 )
 
 run_prices() {
-  duckdb -bail -c ".read pipeline/sql/normalise/fuelcheck_prices.sql"
-  duckdb -bail -c ".read pipeline/sql/normalise/servosaver_prices.sql"
+  duckdb -bail -c ".read $repo/pipeline/sql/normalise/fuelcheck_prices.sql"
+  duckdb -bail -c ".read $repo/pipeline/sql/normalise/servosaver_prices.sql"
 }
 
 run_prices
