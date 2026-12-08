@@ -464,8 +464,11 @@ fn iso(t: DateTime<Utc>) -> String {
 }
 
 fn probe_writable(out: &Path) -> std::io::Result<()> {
-    let probe = out.join(".servo-fetch-write-probe");
-    fs::write(&probe, b"")?;
+    let probe = out.join(format!(".servo-fetch-probe-{}", uuid::Uuid::new_v4()));
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)?;
     fs::remove_file(&probe)
 }
 
