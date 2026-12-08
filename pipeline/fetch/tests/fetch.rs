@@ -479,3 +479,16 @@ fn unwritable_output_directory_exits_2_before_any_request() {
     assert_eq!(code, EXIT_CONFIG);
     assert!(server.requests().is_empty());
 }
+
+#[test]
+fn redirects_are_not_followed() {
+    let server = MockServer::start(vec![
+        (VIC_PRICES, vec![status(302)]),
+        (REDIRECT_TARGET, vec![ok(b"{}")]),
+    ]);
+    let r = run_with(env_for(&server, None), servosaver(true, false));
+    assert_eq!(r.code, EXIT_FAILED);
+    assert!(server.requests_to(REDIRECT_TARGET).is_empty());
+    assert!(!r.out.join("prices.json").exists());
+    assert_eq!(r.manifest()["calls"], 1);
+}

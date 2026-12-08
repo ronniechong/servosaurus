@@ -143,7 +143,10 @@ pub fn run(
         let _ = writeln!(log, "error: output directory is not writable: {err}");
         return EXIT_CONFIG;
     }
+    // Redirects are not followed: each hop would be an uncounted call, and neither API
+    // documents one.
     let client = match Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(120))
         .build()
