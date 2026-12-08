@@ -1,5 +1,7 @@
 -- Contract assertions for the prices step; each failure raises via error().
 .mode trash
+SET threads = 2;
+SET memory_limit = '1GB';
 
 CREATE MACRO assert_true(ok, msg) AS CASE WHEN coalesce(ok, false) THEN true ELSE error('FAIL ' || msg) END;
 
@@ -68,23 +70,25 @@ SELECT assert_true((SELECT price_updated_at FROM vic_prices
 
 -- §5 latest/<state>.json shape
 CREATE TEMP TABLE latest AS
-SELECT regexp_extract(filename, '([a-z]+)\.json$', 1) AS file_state, content::JSON AS j
+SELECT regexp_extract(filename, '([a-z]+)\.json$', 1) AS file_state, json_keys(content::JSON) AS top_keys,
+    content::JSON->>'$.state' AS state, content::JSON->>'$.source' AS source, content::JSON->>'$.fetched_at' AS fetched_at
 FROM read_text('work/site/latest/*.json');
 SELECT assert_true((SELECT list(file_state ORDER BY file_state) FROM latest) = ['act', 'nsw', 'vic'], 'latest files act/nsw/vic');
-SELECT assert_true((SELECT count(*) FROM latest WHERE json_keys(j) <> ['state', 'source', 'fetched_at', 'stations']) = 0,
+SELECT assert_true((SELECT count(*) FROM latest WHERE top_keys <> ['state', 'source', 'fetched_at', 'stations']) = 0,
     'latest top-level keys');
-SELECT assert_true((SELECT count(*) FROM latest WHERE upper(file_state) <> j->>'$.state'
-    OR j->>'$.source' <> CASE file_state WHEN 'vic' THEN 'servosaver' ELSE 'fuelcheck' END
-    OR j->>'$.fetched_at' <> '2026-12-06T18:54:00Z') = 0, 'latest state/source/fetched_at');
+SELECT assert_true((SELECT count(*) FROM latest WHERE upper(file_state) <> state
+    OR source <> CASE file_state WHEN 'vic' THEN 'servosaver' ELSE 'fuelcheck' END
+    OR fetched_at <> '2026-12-06T18:54:00Z') = 0, 'latest state/source/fetched_at');
 
+CREATE TEMP TABLE latest_files AS
+SELECT regexp_extract(filename, '([a-z]+)\.json$', 1) AS file_state, stations
+FROM read_json('work/site/latest/*.json', filename = true, columns = {stations: 'JSON[]'});
 CREATE TEMP TABLE latest_stations AS
-SELECT file_state, s.ord, s.st
-FROM latest, LATERAL (SELECT generate_subscripts(stations, 1) AS ord, unnest(stations) AS st
-                      FROM (SELECT json_extract(j, '$.stations[*]') AS stations)) s;
+SELECT file_state, unnest(generate_series(1, len(stations))) AS ord, unnest(stations) AS st
+FROM latest_files;
 CREATE TEMP TABLE latest_prices AS
-SELECT file_state, st->>'$.station_id' AS station_id, p.ord, p.pr
-FROM latest_stations, LATERAL (SELECT generate_subscripts(prices, 1) AS ord, unnest(prices) AS pr
-                               FROM (SELECT json_extract(st, '$.prices[*]') AS prices)) p;
+SELECT file_state, station_id, unnest(generate_series(1, len(prices))) AS ord, unnest(prices) AS pr
+FROM (SELECT file_state, st->>'$.station_id' AS station_id, (st->'$.prices')::JSON[] AS prices FROM latest_stations);
 
 SELECT assert_true((SELECT count(*) FROM latest_stations WHERE json_keys(st) <>
     ['station_id', 'name', 'brand', 'address', 'suburb', 'postcode', 'lat', 'lon', 'extras', 'prices']) = 0, 'latest station keys');
