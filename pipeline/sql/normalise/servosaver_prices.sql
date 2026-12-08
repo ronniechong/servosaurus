@@ -1,6 +1,10 @@
 -- Normalise Servo Saver (VIC) prices: docs/pipeline-contract.md §4.2, §4.4, §5.
 -- Runs after servosaver_stations.sql; reads its stations.parquet for latest/vic.json.
 
+SET threads = 2;
+SET memory_limit = '1GB';
+SET TimeZone = 'UTC';
+
 .shell mkdir -p work/norm/servosaver work/site/latest
 
 SET VARIABLE fetched_at = (
@@ -61,6 +65,17 @@ COPY (
         (SELECT count(*) FROM prices WHERE outlier) AS outlier_rows
 ) TO 'work/norm/servosaver/stats.json' (FORMAT json);
 
+CREATE TEMP TABLE station_prices AS
+SELECT
+    station_id,
+    list({
+        fuel_type: fuel_type, price_cpl: price_cpl,
+        price_updated_at: strftime(price_updated_at, '%Y-%m-%dT%H:%M:%SZ'),
+        outlier: outlier, extras: extras
+    } ORDER BY fuel_type) AS prices
+FROM prices
+GROUP BY station_id;
+
 CREATE TEMP TABLE latest_stations AS
 SELECT
     s.station_id,
@@ -68,16 +83,10 @@ SELECT
         station_id: s.station_id, name: s.name, brand: s.brand, address: s.address,
         suburb: s.suburb, postcode: s.postcode, lat: s.lat, lon: s.lon,
         extras: s.extras::JSON,
-        prices: coalesce((
-            SELECT list({
-                fuel_type: p.fuel_type, price_cpl: p.price_cpl,
-                price_updated_at: strftime(p.price_updated_at, '%Y-%m-%dT%H:%M:%SZ'),
-                outlier: p.outlier, extras: p.extras
-            } ORDER BY p.fuel_type)
-            FROM prices p WHERE p.station_id = s.station_id
-        ), [])
+        prices: coalesce(sp.prices, [])
     } AS station
 FROM stations s
+LEFT JOIN station_prices sp USING (station_id)
 WHERE s.state = 'VIC';
 
 COPY (
