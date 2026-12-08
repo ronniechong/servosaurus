@@ -1,0 +1,100 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/actionlint.tar.gz -C "$HOME/.local/bin" actionlint
+          rm -f /tmp/actionlint.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/actionlint" -version
+      - name: Lint workflows
+        run: actionlint
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check for Rust crate
+        id: check
+        run: |
+          if [ -f pipeline/fetch/Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "pipeline/fetch/Cargo.toml not found; skipping Rust checks."
+          fi
+      - name: Ensure rustfmt and clippy
+        if: steps.check.outputs.present == 'true'
+        working-directory: pipeline/fetch
+        run: rustup component add rustfmt clippy
+      - name: cargo fmt
+        if: steps.check.outputs.present == 'true'
+        working-directory: pipeline/fetch
+        run: cargo fmt --check
+      - name: cargo clippy
+        if: steps.check.outputs.present == 'true'
+        working-directory: pipeline/fetch
+        run: cargo clippy --all-targets -- -D warnings
+      - name: cargo test
+        if: steps.check.outputs.present == 'true'
+        working-directory: pipeline/fetch
+        run: cargo test
+
+  sql-tests:
+    runs-on: ubuntu-latest
+    env:
+      DUCKDB_VERSION: "2.0.1"
+      DUCKDB_SHA256: "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install DuckDB CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/duckdb.tar.gz \
+            "https://github.com/duckdb/duckdb/releases/download/v${DUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          echo "${DUCKDB_SHA256}  /tmp/duckdb.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/duckdb.tar.gz -C "$HOME/.local/bin" duckdb
+          rm -f /tmp/duckdb.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/duckdb" --version
+      - name: Run SQL fixture tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=(pipeline/tests/*/test.sh)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No pipeline/tests/*/test.sh found; skipping."
+            exit 0
+          fi
+          failed=0
+          for t in "${tests[@]}"; do
+            echo "::group::$t"
+            rm -rf work
+            if ! bash "$t"; then
+              echo "::error::Test failed: $t"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
