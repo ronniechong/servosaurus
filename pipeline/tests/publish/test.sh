@@ -155,6 +155,12 @@ dir=$(new_run); synth_servosaver "$dir" 1; rm "$dir/work/norm/servosaver/stats.j
 check "missing stats.json exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
 dir=$(new_run); synth_servosaver "$dir" 1; jq '.source = "fuelcheck"' "$dir/work/site/latest/vic.json" > "$dir/x" && mv "$dir/x" "$dir/work/site/latest/vic.json"
 check "latest file from another source exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
+dir=$(new_run); synth_servosaver "$dir" 1; : > "$dir/work/site/latest/vic.json"
+check "empty latest file exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
+dir=$(new_run); synth_servosaver "$dir" 1; : > "$dir/work/norm/servosaver/stats.json"
+check "empty stats.json exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
+dir=$(new_run); synth_servosaver "$dir" 1; : > "$dir/work/site/stations/servosaver.geojson"
+check "empty stations geojson exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
 check "failed runs leave remote data untouched" test "$(remote_sha)" = "$sha_before"
 check "failed runs leave no temp refs behind" test -z "$(git -C "$dir" for-each-ref refs/publish-tmp)"
 

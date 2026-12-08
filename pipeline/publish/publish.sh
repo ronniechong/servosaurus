@@ -13,6 +13,12 @@ set -euo pipefail
 
 die() { echo "publish: $*" >&2; exit "${2:-1}"; }
 
+# jq -e on an empty file exits 0 under jq 1.6, so require exactly one JSON document.
+json_check() {
+  local file=$1 filter=$2; shift 2
+  jq -e -s "$@" "length == 1 and (.[0] | $filter)" "$file" >/dev/null 2>&1
+}
+
 [[ $# -eq 1 ]] || die "usage: publish.sh <fuelcheck|servosaver>" 2
 source_name=$1
 case "$source_name" in
@@ -37,19 +43,22 @@ unmapped=work/norm/$source_name/unmapped_brands.json
 for f in "$fetch_manifest" "$stats" "$unmapped"; do
   [[ -f $f ]] || die "$f not found"
 done
-jq -e --arg s "$source_name" '.source == $s and (.calls | type == "number")' "$fetch_manifest" >/dev/null \
+# shellcheck disable=SC2016  # $s is a jq variable
+json_check "$fetch_manifest" '.source == $s and (.calls | type == "number")' --arg s "$source_name" \
   || die "$fetch_manifest: missing calls or source is not '$source_name'"
-jq -e '[.station_count, .price_rows, .excluded_ev_rows, .outlier_rows] | all(type == "number")' "$stats" >/dev/null \
+json_check "$stats" '[.station_count, .price_rows, .excluded_ev_rows, .outlier_rows] | all(type == "number")' \
   || die "$stats: missing station_count/price_rows/excluded_ev_rows/outlier_rows"
-jq -e 'type == "array"' "$unmapped" >/dev/null || die "$unmapped: not a JSON array"
-jq -e '.type == "FeatureCollection" and (.features | type == "array")' "$site/stations/$source_name.geojson" >/dev/null \
+json_check "$unmapped" 'type == "array"' || die "$unmapped: not a JSON array"
+json_check "$site/stations/$source_name.geojson" '.type == "FeatureCollection" and (.features | type == "array")' \
   || die "$site/stations/$source_name.geojson: not a FeatureCollection"
 
 latest_files=()
 for st in "${states[@]}"; do
   f=$site/latest/$st.json
   [[ -f $f ]] || continue
-  jq -e --arg s "$source_name" '.source == $s' "$f" >/dev/null || die "$f: source is not '$source_name'"
+  # shellcheck disable=SC2016
+  json_check "$f" '.source == $s and (.stations | type == "array")' --arg s "$source_name" \
+    || die "$f: not a single JSON object with source '$source_name' and a stations array"
   latest_files+=("$f")
 done
 [[ ${#latest_files[@]} -gt 0 ]] || die "no $site/latest/{$(IFS=,; echo "${states[*]}")}.json for $source_name"
