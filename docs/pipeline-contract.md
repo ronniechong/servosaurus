@@ -116,6 +116,7 @@ step (which runs second) writes `stats.json` and `work/site/latest/<state>.json`
 | `price_cpl` | DECIMAL(6,1) | Cents/litre; NULL only for VIC unavailable rows |
 | `price_updated_at` | TIMESTAMP | NSW `lastupdated` parsed as UTC; VIC `updatedAt` |
 | `outlier` | BOOLEAN | `price_cpl` outside 80.0–400.0 (flag only — never dropped or altered) |
+| `flags` | VARCHAR[] | Quality tags (§4.5), sorted; `[]` when none |
 | `extras` | JSON | Source-specific (§4.4) |
 
 EV rows (`category = electric`) are **excluded** from prices output and counted in
@@ -135,6 +136,21 @@ Every unmapped value is listed in `meta.json` `unmapped_brands`. Never fails the
 | servosaver | `phone`, `opening_hours` (source object or null), `brand_type` (`major`/`independent`) | `is_available` |
 
 No back-filling: a field a source never provides is absent, not null-padded.
+
+### 4.5 Price quality flags
+
+Flags mark prices that may not be accurate. They never drop or alter a row. Each is a
+deterministic rule over this run's prices output (EV rows already excluded):
+
+| Flag | Rule |
+|---|---|
+| `outlier` | `outlier` is true (§4.2) |
+| `stale` | `price_updated_at < fetched_at - INTERVAL 30 DAY` |
+| `in_doubt` | `abs(price_cpl - m) / m > 0.4`, where `m` = `median(price_cpl)` over this run's rows with the same `fuel_type` (one source per run) |
+| `placeholder` | `price_cpl = 400.0` |
+
+`outlier`, `in_doubt` and `placeholder` never apply when `price_cpl` is NULL; `stale`
+can. `outlier` stays a separate column and always equals `'outlier' IN flags`.
 
 ## 5. Site files (`work/site/` → `data` branch)
 
@@ -156,7 +172,7 @@ work/site/meta/<source>.json          # this source's meta block (§6)
      "suburb": "…", "postcode": "…", "lat": -37.1, "lon": 146.0,
      "extras": {"phone": "…", "opening_hours": null, "brand_type": "independent"},
      "prices": [{"fuel_type": "U91", "price_cpl": 218.9,
-                 "price_updated_at": "…Z", "outlier": false,
+                 "price_updated_at": "…Z", "outlier": false, "flags": [],
                  "extras": {"is_available": true}}]}
   ]
 }
@@ -186,7 +202,8 @@ pipeline/publish/publish.sh <source>
 Publish runs only after validate and normalise succeed. A failed run writes nothing.
 Publish writes `work/site/meta/<source>.json` itself, from `fetch.json`,
 `norm/<source>/stats.json` (`station_count`, `price_rows`, `excluded_ev_rows`,
-`outlier_rows`) and `norm/<source>/unmapped_brands.json`.
+`outlier_rows`, `flag_counts`) and `norm/<source>/unmapped_brands.json`.
+`flag_counts` has every §4.5 flag as a key, counting rows carrying it (0 when none).
 
 `meta/<source>.json` (and `meta.json` = `{"generated_at": "…Z", "sources": {<source>: …}}`):
 
@@ -195,7 +212,8 @@ Publish writes `work/site/meta/<source>.json` itself, from `fetch.json`,
   "last_attempt_at": "…Z", "last_success_at": "…Z", "status": "ok",
   "calls_this_run": 2, "calls_month_to_date": 41, "calls_month_estimate": 210,
   "station_count": 3292, "price_rows": 9657,
-  "excluded_ev_rows": 902, "outlier_rows": 13,
+  "excluded_ev_rows": 902, "outlier_rows": 3,
+  "flag_counts": {"in_doubt": 15, "outlier": 3, "placeholder": 0, "stale": 175},
   "unmapped_brands": []
 }
 ```
