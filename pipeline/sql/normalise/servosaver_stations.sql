@@ -5,6 +5,7 @@
 
 SET threads = 1;
 SET TimeZone = 'UTC';
+.shell mkdir -p work/norm/servosaver work/site/stations
 
 CREATE TEMP TABLE run AS
 SELECT (fetched_at::TIMESTAMPTZ AT TIME ZONE 'UTC') AS fetched_at

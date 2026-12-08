@@ -33,9 +33,7 @@ q() { "$DUCKDB" -list -noheader -c "$1"; }
 # Builds a run root with its own work/ and config/ and runs both stations steps there.
 build_run() { # root [brands.csv]
   local root="$1" brands="${2:-$REPO/config/mappings/brands.csv}"
-  mkdir -p "$root/config/mappings" "$root/work/site/stations" \
-           "$root/work/raw/fuelcheck" "$root/work/norm/fuelcheck" \
-           "$root/work/raw/servosaver" "$root/work/norm/servosaver"
+  mkdir -p "$root/config/mappings" "$root/work/raw/fuelcheck" "$root/work/raw/servosaver"
   cp "$REPO/config/mappings/fuel_types.csv" "$root/config/mappings/"
   cp "$brands" "$root/config/mappings/brands.csv"
   cp "$NSW_PRICES" "$root/work/raw/fuelcheck/prices.json"
