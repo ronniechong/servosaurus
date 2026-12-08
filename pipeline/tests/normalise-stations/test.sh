@@ -94,6 +94,9 @@ for f in "$FC" "$SS"; do
 done
 check_eq "postcodes are 4 digits" 0 \
   "$(q "SELECT count(*) FROM (FROM '$FC' UNION ALL FROM '$SS') WHERE NOT regexp_matches(postcode, '^\d{4}$')")"
+check_eq "no street fragments in suburbs" 0 \
+  "$(q "SELECT count(*) FROM (FROM '$FC' UNION ALL FROM '$SS')
+        WHERE regexp_matches(suburb, '(?i)\d|\b(?:road|rd|street|hwy|highway|nsw|act|vic)\b')")"
 check_eq "ACT postcodes in ACT ranges" 0 \
   "$(q "SELECT count(*) FROM '$FC' WHERE state = 'ACT'
           AND NOT (postcode BETWEEN '2600' AND '2639' OR postcode BETWEEN '2900' AND '2920' OR postcode BETWEEN '0200' AND '0299')")"

@@ -32,7 +32,16 @@ FROM (
 
 -- Addresses look like "…, SUBURB NSW 2257"; variants seen: "NEW SOUTH WALES" for the state,
 -- a comma before the state and a trailing ", AU". Suburb needs a comma to split it from the
--- street, otherwise it is unknown; the postcode only needs the state token.
+-- street, otherwise it is unknown; the postcode only needs the state token. Some commas
+-- split a building or lot from the street instead, so a candidate holding a number, a
+-- street type or a state token is a street fragment and the suburb stays unknown.
+CREATE TEMP TABLE parsed AS
+SELECT
+    r.*,
+    nullif(trim(regexp_extract(r.address,
+        ',\s*([^,]+?),?\s+(?:NSW|ACT|NEW SOUTH WALES),?\s+\d{4}(?:,\s*AU)?$', 1)), '') AS suburb_candidate
+FROM raw_stations r;
+
 CREATE TEMP TABLE stations AS
 SELECT
     'nsw:' || r.code AS station_id,
@@ -40,8 +49,9 @@ SELECT
     CASE WHEN regexp_matches(r.address, '\bACT\s+\d{4}$') THEN 'ACT' ELSE 'NSW' END AS state,
     r.name,
     r.address,
-    nullif(trim(regexp_extract(r.address,
-        ',\s*([^,]+?),?\s+(?:NSW|ACT|NEW SOUTH WALES),?\s+\d{4}(?:,\s*AU)?$', 1)), '') AS suburb,
+    CASE WHEN NOT regexp_matches(r.suburb_candidate,
+        '(?i)\d|\b(?:road|rd|street|hwy|highway|ave|avenue|drive|dr|pde|parade|blvd|bvd|nsw|act)\b')
+    THEN r.suburb_candidate END AS suburb,
     nullif(regexp_extract(r.address,
         '\b(?:NSW|ACT|NEW SOUTH WALES),?\s+(\d{4})(?:,\s*AU)?$', 1), '') AS postcode,
     coalesce(m.canonical_brand, nullif(r.brand, '')) AS brand,
@@ -51,7 +61,7 @@ SELECT
     r.lon,
     (SELECT fetched_at FROM run) AS fetched_at,
     '{}'::JSON AS extras
-FROM raw_stations r
+FROM parsed r
 LEFT JOIN brand_map m ON m.source_key = r.brand;
 
 COPY (SELECT * FROM stations ORDER BY station_id)
