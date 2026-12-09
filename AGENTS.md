@@ -67,8 +67,18 @@ Work is dispatched as GitHub issues, one milestone at a time.
 
 ## Commands
 
-Filled in as components land. M0 uses the `duckdb` CLI over `fixtures/` only — no Rust,
-no app code.
+Run from the repo root. All local/CI checks use `fixtures/` and mock servers — never live APIs.
+
+- Rust fetch CLI (`pipeline/fetch/`):
+  - `cargo build --release --locked`
+  - `cargo test`
+  - `cargo fmt --check`
+  - `cargo clippy --all-targets -- -D warnings`
+- Pipeline SQL & shell fixture tests (DuckDB CLI 2.0.1):
+  - All suites: `for t in pipeline/tests/*/test.sh; do bash "$t"; done`
+  - Single suite: `bash pipeline/tests/<lane>/test.sh` (`validate`, `normalise-stations`, `normalise-prices`, `publish`, `snapshot`)
+- Workflow lint: `actionlint`
+- Individual pipeline steps, local fixture runs, soak checks and failure recovery: see `docs/pipeline-ops.md`.
 
 <!-- gitbutler-agent-setup:start -->
 ## Version control
