@@ -1,0 +1,87 @@
+name: refresh-reference
+
+# Contract §8: daily Servo Saver reference pull (stations, fuel types, brands). Saved to the
+# Actions cache for ingest-vic; it does not write the data branch itself.
+on:
+  schedule:
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REFERENCE_DIR: work/cache/servosaver-reference
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    concurrency:
+      group: data-branch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            pipeline/fetch/target
+          key: servo-fetch-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'pipeline/fetch/Cargo.lock') }}-${{ hashFiles('pipeline/fetch/Cargo.toml', 'pipeline/fetch/src/**') }}
+          restore-keys: |
+            servo-fetch-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'pipeline/fetch/Cargo.lock') }}-
+
+      - name: Build servo-fetch
+        working-directory: pipeline/fetch
+        run: |
+          set -euo pipefail
+          cargo build --release --locked
+          mkdir -p "$HOME/.local/bin"
+          cp target/release/servo-fetch "$HOME/.local/bin/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch reference data
+        env:
+          VIC_CONSUMER_ID: ${{ secrets.VIC_CONSUMER_ID }}
+        run: servo-fetch servosaver --out "$REFERENCE_DIR" --reference
+
+      - name: Check reference data
+        run: |
+          set -euo pipefail
+          for f in reference-stations reference-types reference-brands; do
+            jq -e -s 'length == 1 and (.[0] | type == "object")' "$REFERENCE_DIR/$f.json" >/dev/null \
+              || { echo "::error::$f.json is not a single JSON object"; exit 1; }
+          done
+          jq -e -s 'length == 1 and (.[0].brands | type == "array" and length > 0)' "$REFERENCE_DIR/reference-brands.json" >/dev/null \
+            || { echo "::error::reference-brands.json has no brands"; exit 1; }
+          {
+            echo "### servosaver reference"
+            echo "VIC calls this run: $(jq -r '.calls' "$REFERENCE_DIR/fetch.json")"
+            echo "Brands: $(jq '.brands | length' "$REFERENCE_DIR/reference-brands.json")"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload raw responses
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: raw-servosaver-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: work/cache/servosaver-reference/
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: Save reference data for ingest-vic
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work/cache/servosaver-reference
+          key: servosaver-reference-${{ github.run_id }}-${{ github.run_attempt }}
