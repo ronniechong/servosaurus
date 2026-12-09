@@ -46,8 +46,10 @@ done
 # shellcheck disable=SC2016  # $s is a jq variable
 json_check "$fetch_manifest" '.source == $s and (.calls | type == "number")' --arg s "$source_name" \
   || die "$fetch_manifest: missing calls or source is not '$source_name'"
-json_check "$stats" '[.station_count, .price_rows, .excluded_ev_rows, .outlier_rows] | all(type == "number")' \
-  || die "$stats: missing station_count/price_rows/excluded_ev_rows/outlier_rows"
+json_check "$stats" '([.station_count, .price_rows, .excluded_ev_rows, .outlier_rows] | all(type == "number"))
+    and (.flag_counts | type == "object" and keys == ["in_doubt", "outlier", "placeholder", "stale"]
+         and ([.[]] | all(type == "number")))' \
+  || die "$stats: missing station_count/price_rows/excluded_ev_rows/outlier_rows/flag_counts"
 json_check "$unmapped" 'type == "array"' || die "$unmapped: not a JSON array"
 json_check "$site/stations/$source_name.geojson" '.type == "FeatureCollection" and (.features | type == "array")' \
   || die "$site/stations/$source_name.geojson: not a FeatureCollection"
@@ -124,6 +126,7 @@ jq -n \
       price_rows: $stats[0].price_rows,
       excluded_ev_rows: $stats[0].excluded_ev_rows,
       outlier_rows: $stats[0].outlier_rows,
+      flag_counts: ($stats[0].flag_counts | {in_doubt, outlier, placeholder, stale}),
       unmapped_brands: $unmapped[0]
     }
   ' > "$tmp/meta.json"

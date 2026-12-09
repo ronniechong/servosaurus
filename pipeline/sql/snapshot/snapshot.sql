@@ -17,7 +17,7 @@ FROM read_json('work/data/latest/*.json', format = 'auto', columns = {
     state: 'VARCHAR',
     source: 'VARCHAR',
     fetched_at: 'VARCHAR',
-    stations: 'STRUCT(station_id VARCHAR, brand VARCHAR, prices STRUCT(fuel_type VARCHAR, price_cpl DECIMAL(6, 1), price_updated_at VARCHAR, outlier BOOLEAN, extras JSON)[])[]'
+    stations: 'STRUCT(station_id VARCHAR, brand VARCHAR, prices STRUCT(fuel_type VARCHAR, price_cpl DECIMAL(6, 1), price_updated_at VARCHAR, outlier BOOLEAN, flags VARCHAR[], extras JSON)[])[]'
 });
 
 CREATE TEMP TABLE latest_prices AS
@@ -37,6 +37,7 @@ SELECT
     p.price_cpl AS price_cpl,
     p.price_updated_at::TIMESTAMPTZ AT TIME ZONE 'UTC' AS price_updated_at,
     p.outlier AS outlier,
+    p.flags AS flags,
     p.extras::VARCHAR AS price_extras
 FROM latest_prices;
 

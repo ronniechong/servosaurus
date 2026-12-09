@@ -43,7 +43,9 @@ synth_fuelcheck() {
   jq -n --argjson c "$calls" \
     '{source: "fuelcheck", fetched_at: "2026-12-06T18:54:00Z", calls: $c, endpoints: [{name: "prices", file: "prices.json", status: 200, bytes: 1, attempts: 1, fetched_at: "2026-12-06T18:54:03Z"}]}' \
     > "$dir/work/raw/fuelcheck/fetch.json"
-  echo '{"station_count": 3, "price_rows": 6, "excluded_ev_rows": 1, "outlier_rows": 0}' > "$dir/work/norm/fuelcheck/stats.json"
+  # flag_counts keys deliberately unsorted: meta must emit them in contract order.
+  echo '{"station_count": 3, "price_rows": 6, "excluded_ev_rows": 1, "outlier_rows": 0, "flag_counts": {"stale": 2, "outlier": 0, "in_doubt": 1, "placeholder": 0}}' \
+    > "$dir/work/norm/fuelcheck/stats.json"
   echo '["Some New Brand"]' > "$dir/work/norm/fuelcheck/unmapped_brands.json"
   jq -c '[.stations[0:3][] | {id: ("nsw:" + .code), name, brand, lon: .location.longitude, lat: .location.latitude}]' \
     "$fixtures/nsw-prices-2026-12-06.json" > "$dir/stations.tmp"
@@ -65,7 +67,8 @@ synth_servosaver() {
   mkdir -p "$dir/work/raw/servosaver" "$dir/work/norm/servosaver" "$dir/work/site/latest" "$dir/work/site/stations"
   jq -n --argjson c "$calls" '{source: "servosaver", fetched_at: "2026-12-06T23:00:00Z", calls: $c, endpoints: []}' \
     > "$dir/work/raw/servosaver/fetch.json"
-  echo '{"station_count": 2, "price_rows": 5, "excluded_ev_rows": 0, "outlier_rows": 1}' > "$dir/work/norm/servosaver/stats.json"
+  echo '{"station_count": 2, "price_rows": 5, "excluded_ev_rows": 0, "outlier_rows": 1, "flag_counts": {"in_doubt": 0, "outlier": 1, "placeholder": 1, "stale": 0}}' \
+    > "$dir/work/norm/servosaver/stats.json"
   echo '[]' > "$dir/work/norm/servosaver/unmapped_brands.json"
   jq -c '[.fuelPriceDetails[0:2][] | .fuelStation | {id: ("vic:" + .id), name, lon: .location.longitude, lat: .location.latitude}]' \
     "$fixtures/vic-prices-2026-12-06.json" > "$dir/stations.tmp"
@@ -101,10 +104,12 @@ check "meta/fuelcheck.json also written to work/site/meta" cmp -s <(show meta/fu
 check "calls_this_run from fetch.json" test "$(meta_field fuelcheck calls_this_run)" = 3
 check "calls_month_to_date starts at this run's calls" test "$(meta_field fuelcheck calls_month_to_date)" = 3
 check "calls_month_estimate = 3 / 8 days * 31" test "$(meta_field fuelcheck calls_month_estimate)" = 12
-check "meta stats + unmapped brands carried" test "$(show meta/fuelcheck.json | jq -c '[.status, .last_attempt_at, .last_success_at, .station_count, .price_rows, .excluded_ev_rows, .outlier_rows, .unmapped_brands]')" \
-  = '["ok","2026-12-08T01:05:00Z","2026-12-08T01:05:00Z",3,6,1,0,["Some New Brand"]]'
+check "meta stats + unmapped brands carried" test "$(show meta/fuelcheck.json | jq -c '[.status, .last_attempt_at, .last_success_at, .station_count, .price_rows, .excluded_ev_rows, .outlier_rows, .flag_counts, .unmapped_brands]')" \
+  = '["ok","2026-12-08T01:05:00Z","2026-12-08T01:05:00Z",3,6,1,0,{"in_doubt":1,"outlier":0,"placeholder":0,"stale":2},["Some New Brand"]]'
+check "meta flag_counts keys in contract order" test "$(show meta/fuelcheck.json | jq -c '.flag_counts | keys_unsorted')" \
+  = '["in_doubt","outlier","placeholder","stale"]'
 check "meta key order matches contract" test "$(show meta/fuelcheck.json | jq -c 'keys_unsorted')" \
-  = '["last_attempt_at","last_success_at","status","calls_this_run","calls_month_to_date","calls_month_estimate","station_count","price_rows","excluded_ev_rows","outlier_rows","unmapped_brands"]'
+  = '["last_attempt_at","last_success_at","status","calls_this_run","calls_month_to_date","calls_month_estimate","station_count","price_rows","excluded_ev_rows","outlier_rows","flag_counts","unmapped_brands"]'
 check "meta.json has generated_at + fuelcheck" test "$(show meta.json | jq -c '[.generated_at, (.sources | keys)]')" = '["2026-12-08T01:05:00Z",["fuelcheck"]]'
 check "stations.geojson has fuelcheck features" test "$(show stations.geojson | jq '.features | length')" -eq 3
 fc_nsw_before=$(show latest/nsw.json)
@@ -161,6 +166,10 @@ dir=$(new_run); synth_servosaver "$dir" 1; : > "$dir/work/norm/servosaver/stats.
 check "empty stats.json exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
 dir=$(new_run); synth_servosaver "$dir" 1; : > "$dir/work/site/stations/servosaver.geojson"
 check "empty stations geojson exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
+dir=$(new_run); synth_servosaver "$dir" 1; jq -c 'del(.flag_counts)' "$dir/work/norm/servosaver/stats.json" > "$dir/x" && mv "$dir/x" "$dir/work/norm/servosaver/stats.json"
+check "stats.json without flag_counts exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
+dir=$(new_run); synth_servosaver "$dir" 1; jq -c 'del(.flag_counts.stale)' "$dir/work/norm/servosaver/stats.json" > "$dir/x" && mv "$dir/x" "$dir/work/norm/servosaver/stats.json"
+check "flag_counts missing a flag exits non-zero" bash -c "cd '$dir' && ! '$publish' servosaver 2>/dev/null"
 check "failed runs leave remote data untouched" test "$(remote_sha)" = "$sha_before"
 check "failed runs leave no temp refs behind" test -z "$(git -C "$dir" for-each-ref refs/publish-tmp)"
 
