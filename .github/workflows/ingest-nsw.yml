@@ -1,0 +1,160 @@
+name: ingest-nsw
+
+# Contract §8: 7am / 12pm / 6pm Sydney. The 01:00 UTC run also pulls lovs (reference).
+on:
+  schedule:
+    - cron: "0 20,7 * * *"
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      with_reference:
+        description: Also fetch lovs (3 NSW calls instead of 2)
+        type: boolean
+        default: false
+      break_validation:
+        description: Replace prices.json with {} before validation (proves a failed run leaves data untouched)
+        type: boolean
+        default: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DUCKDB_VERSION: "2.0.1"
+  DUCKDB_SHA256: "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca"
+  SOURCE: fuelcheck
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            pipeline/fetch/target
+          key: servo-fetch-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'pipeline/fetch/Cargo.lock') }}-${{ hashFiles('pipeline/fetch/Cargo.toml', 'pipeline/fetch/src/**') }}
+          restore-keys: |
+            servo-fetch-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'pipeline/fetch/Cargo.lock') }}-
+
+      - name: Build servo-fetch
+        working-directory: pipeline/fetch
+        run: |
+          set -euo pipefail
+          cargo build --release --locked
+          mkdir -p "$HOME/.local/bin"
+          cp target/release/servo-fetch "$HOME/.local/bin/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install DuckDB CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/duckdb.tar.gz \
+            "https://github.com/duckdb/duckdb/releases/download/v${DUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          echo "${DUCKDB_SHA256}  /tmp/duckdb.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/duckdb.tar.gz -C "$HOME/.local/bin" duckdb
+          rm -f /tmp/duckdb.tar.gz
+          "$HOME/.local/bin/duckdb" --version
+
+      - name: Fetch
+        env:
+          NSW_API_KEY: ${{ secrets.NSW_API_KEY }}
+          NSW_BASIC_AUTH: ${{ secrets.NSW_BASIC_AUTH }}
+          WITH_REFERENCE: ${{ (github.event.schedule == '0 1 * * *' || inputs.with_reference == true) && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          args=(fuelcheck --out work/raw/fuelcheck)
+          expected=2
+          if [[ $WITH_REFERENCE == true ]]; then
+            args+=(--with-reference)
+            expected=3
+          fi
+          echo "EXPECTED_CALLS=$expected" >> "$GITHUB_ENV"
+          servo-fetch "${args[@]}"
+
+      - name: Report call count
+        if: ${{ !cancelled() && hashFiles('work/raw/fuelcheck/fetch.json') != '' }}
+        run: |
+          set -euo pipefail
+          calls=$(jq -r '.calls' work/raw/fuelcheck/fetch.json)
+          {
+            echo "### fuelcheck fetch"
+            echo "NSW calls this run: $calls (contract §8 expects $EXPECTED_CALLS)"
+            echo
+            echo '| endpoint | status | attempts | bytes |'
+            echo '|---|---|---|---|'
+            jq -r '.endpoints[] | "| \(.name) | \(.status) | \(.attempts) | \(.bytes) |"' work/raw/fuelcheck/fetch.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ $calls != "$EXPECTED_CALLS" ]]; then
+            echo "::warning::NSW calls this run: $calls, expected $EXPECTED_CALLS (retries count toward quota)"
+          fi
+
+      - name: Upload raw responses
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: raw-fuelcheck-${{ github.run_id }}-${{ github.run_attempt }}
+          path: work/raw/
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: Break input (dispatch test)
+        if: ${{ inputs.break_validation == true }}
+        run: echo '{}' > work/raw/fuelcheck/prices.json
+
+      - name: Validate
+        run: duckdb -bail -c ".read pipeline/sql/validate/fuelcheck.sql"
+
+      - name: Normalise stations
+        run: duckdb -bail -c ".read pipeline/sql/normalise/fuelcheck_stations.sql"
+
+      - name: Normalise prices
+        run: duckdb -bail -c ".read pipeline/sql/normalise/fuelcheck_prices.sql"
+
+      - name: Upload site files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-fuelcheck
+          path: |
+            work/site/
+            work/raw/fuelcheck/fetch.json
+            work/norm/fuelcheck/stats.json
+            work/norm/fuelcheck/unmapped_brands.json
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: ingest
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: data-branch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-fuelcheck
+          path: work/
+
+      - name: Publish
+        run: pipeline/publish/publish.sh "$SOURCE"
