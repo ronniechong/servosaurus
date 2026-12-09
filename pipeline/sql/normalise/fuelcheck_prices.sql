@@ -1,4 +1,4 @@
--- Normalise FuelCheck (NSW + ACT) prices: docs/pipeline-contract.md §4.2, §5.
+-- Normalise FuelCheck (NSW + ACT) prices: docs/pipeline-contract.md §4.2, §4.5, §5.
 -- Runs after fuelcheck_stations.sql; reads its stations.parquet for latest/<state>.json.
 
 SET threads = 2;
@@ -36,7 +36,7 @@ CREATE TEMP TABLE mapped AS
 SELECT r.*, m.canonical_code, m.category
 FROM raw_prices r JOIN fuel_map m ON r.fueltype = m.source_code;
 
-CREATE TEMP TABLE prices AS
+CREATE TEMP TABLE base_prices AS
 SELECT
     'nsw:' || code AS station_id,
     canonical_code AS fuel_type,
@@ -46,7 +46,26 @@ SELECT
     coalesce(price::DECIMAL(6, 1) NOT BETWEEN 80.0 AND 400.0, false) AS outlier,
     '{}'::JSON AS extras
 FROM mapped
-WHERE category <> 'electric'
+WHERE category <> 'electric';
+
+-- §4.5 quality flags; median in DOUBLE so even-count medians are not rounded to DECIMAL(6,1).
+CREATE TEMP TABLE fuel_medians AS
+SELECT fuel_type, median(price_cpl::DOUBLE) AS m
+FROM base_prices
+GROUP BY fuel_type;
+
+CREATE TEMP TABLE prices AS
+SELECT
+    b.station_id, b.fuel_type, b.fuel_type_source, b.price_cpl, b.price_updated_at, b.outlier,
+    list_sort(list_filter([
+        CASE WHEN b.outlier THEN 'outlier' END,
+        CASE WHEN b.price_updated_at < getvariable('fetched_at')::TIMESTAMPTZ AT TIME ZONE 'UTC' - INTERVAL 30 DAY THEN 'stale' END,
+        CASE WHEN abs(b.price_cpl::DOUBLE - fm.m) / fm.m > 0.4 THEN 'in_doubt' END,
+        CASE WHEN b.price_cpl = 400.0 THEN 'placeholder' END
+    ], lambda f: f IS NOT NULL)) AS flags,
+    b.extras
+FROM base_prices b
+LEFT JOIN fuel_medians fm USING (fuel_type)
 ORDER BY station_id, fuel_type;
 
 CREATE TEMP TABLE stations AS
@@ -60,7 +79,13 @@ COPY (
         (SELECT count(*) FROM stations) AS station_count,
         (SELECT count(*) FROM prices) AS price_rows,
         (SELECT count(*) FROM mapped WHERE category = 'electric') AS excluded_ev_rows,
-        (SELECT count(*) FROM prices WHERE outlier) AS outlier_rows
+        (SELECT count(*) FROM prices WHERE outlier) AS outlier_rows,
+        (SELECT {
+            in_doubt: count(*) FILTER (list_contains(flags, 'in_doubt')),
+            outlier: count(*) FILTER (list_contains(flags, 'outlier')),
+            placeholder: count(*) FILTER (list_contains(flags, 'placeholder')),
+            stale: count(*) FILTER (list_contains(flags, 'stale'))
+        } FROM prices) AS flag_counts
 ) TO 'work/norm/fuelcheck/stats.json' (FORMAT json);
 
 CREATE TEMP TABLE station_prices AS
@@ -69,7 +94,7 @@ SELECT
     list({
         fuel_type: fuel_type, price_cpl: price_cpl,
         price_updated_at: strftime(price_updated_at, '%Y-%m-%dT%H:%M:%SZ'),
-        outlier: outlier, extras: extras
+        outlier: outlier, flags: flags, extras: extras
     } ORDER BY fuel_type) AS prices
 FROM prices
 GROUP BY station_id;

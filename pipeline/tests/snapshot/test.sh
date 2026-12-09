@@ -84,20 +84,23 @@ check "all three states present" \
 
 schema=$(q "SELECT string_agg(column_name || ':' || column_type, ',') FROM (DESCRIBE SELECT * FROM $src)")
 check "schema" test "$schema" = \
-  "snapshot_date:DATE,station_id:VARCHAR,fuel_type:VARCHAR,state:VARCHAR,source:VARCHAR,fetched_at:TIMESTAMP,brand:VARCHAR,price_cpl:DECIMAL(6,1),price_updated_at:TIMESTAMP,outlier:BOOLEAN,price_extras:VARCHAR"
+  "snapshot_date:DATE,station_id:VARCHAR,fuel_type:VARCHAR,state:VARCHAR,source:VARCHAR,fetched_at:TIMESTAMP,brand:VARCHAR,price_cpl:DECIMAL(6,1),price_updated_at:TIMESTAMP,outlier:BOOLEAN,flags:VARCHAR[],price_extras:VARCHAR"
 
-# Every published price row survives unchanged (key, price, timestamp, outlier, extras).
+# Every published price row survives unchanged (key, price, timestamp, outlier, flags, extras).
 jq -r '. as $f | .stations[] | . as $s | .prices[] |
-  [$f.state, $s.station_id, .fuel_type, (.price_cpl // "" | tostring | if . == "" or test("[.]") then . else . + ".0" end), .price_updated_at, (.outlier | tostring), (.extras | tojson)] | @tsv' \
+  [$f.state, $s.station_id, .fuel_type, (.price_cpl // "" | tostring | if . == "" or test("[.]") then . else . + ".0" end), .price_updated_at, (.outlier | tostring), (.flags | join(",")), (.extras | tojson)] | @tsv' \
   "$latest"/*.json | LC_ALL=C sort > "$tmp/expected.tsv"
 duckdb -noheader -csv -separator $'\t' -c "SELECT state, station_id, fuel_type, coalesce(price_cpl::VARCHAR, ''),
-    strftime(price_updated_at, '%Y-%m-%dT%H:%M:%SZ'), outlier::VARCHAR, price_extras FROM $src" \
+    strftime(price_updated_at, '%Y-%m-%dT%H:%M:%SZ'), outlier::VARCHAR, array_to_string(flags, ','), price_extras FROM $src" \
   | tr -d '"' | LC_ALL=C sort > "$tmp/actual.tsv"
 tr -d '"' < "$tmp/expected.tsv" > "$tmp/expected-unquoted.tsv"
 check "price fields match latest/*.json as published" cmp -s "$tmp/expected-unquoted.tsv" "$tmp/actual.tsv"
 check "outlier carried as published (count)" test \
   "$(q "SELECT count(*) FROM $src WHERE outlier")" -eq \
   "$(cat "$latest"/*.json | jq -s '[.[].stations[].prices[] | select(.outlier)] | length')"
+check "flags carried as published (stale count)" test \
+  "$(q "SELECT count(*) FROM $src WHERE list_contains(flags, 'stale')")" -eq \
+  "$(cat "$latest"/*.json | jq -s '[.[].stations[].prices[] | select(.flags | index("stale"))] | length')"
 check "fetched_at carried from latest/*.json" \
   test "$(q "SELECT string_agg(DISTINCT strftime(fetched_at, '%Y-%m-%dT%H:%M:%SZ'), ',') FROM $src")" = "2026-12-06T18:54:00Z"
 
@@ -131,6 +134,15 @@ date_case 2026-12-07T13:00:00Z 2026-12-08  # Sydney midnight (AEDT, UTC+11)
 date_case 2026-06-30T13:59:59Z 2026-06-30  # 23:59:59 AEST
 date_case 2026-06-30T14:00:00Z 2026-07-01  # Sydney midnight (AEST, UTC+10), month rolls over
 date_case 2026-12-31T13:00:00Z 2027-01-01  # year rolls over in Sydney before UTC
+
+# --- latest/*.json published before flags existed: snapshot still builds, flags NULL (unknown)
+preflags=$tmp/preflags
+mkdir -p "$preflags"
+jq -c '.stations |= .[0:2] | .stations[].prices[] |= del(.flags)' "$latest/nsw.json" > "$preflags/nsw.json"
+r=$(new_root "$preflags")
+got=$(run_snapshot "$r" 2026-12-07T01:30:00Z)
+check "pre-flags latest → flags NULL on every row" test \
+  "$(q "SELECT count(*) FILTER (flags IS NOT NULL) || ':' || (count(*) > 0) FROM read_parquet('$r/work/snapshot/$got', hive_partitioning = false)")" = "0:true"
 
 # --- Failure cases: non-zero exit, nothing written -----------------------------------------
 expect_fail() {
