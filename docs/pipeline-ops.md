@@ -310,9 +310,12 @@ duckdb -c "
 
 - **Pass:** `rel1 == rel2`, `sha1 == sha2`, `rows == unique_keys`, and `states` is
   `ACT,NSW,VIC`.
-- Optionally verify end-to-end by dispatching `gh workflow run daily-snapshot.yml` twice
-  between scheduled ingests (while `data` is unchanged) and confirming both runs succeed
-  and write the same dated Parquet path with identical content.
+- Optionally verify end-to-end against Hugging Face by dispatching
+  `gh workflow run daily-snapshot.yml` **once in the window between the scheduled
+  `01:30 UTC` snapshot and the `07:00 UTC` `ingest-nsw` run** (while `data` is unchanged)
+  and confirming it writes the same dated Parquet path with no content diff. Do not
+  dispatch after a later ingest on the same Sydney day, or it will overwrite that day's
+  scheduled midday capture with newer prices.
 
 ## 4. Reading `flag_counts` and `unmapped_brands`
 
