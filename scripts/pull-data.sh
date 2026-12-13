@@ -2,7 +2,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-marker=.git/servosaurus-data-worktree-owned
+git_common_dir=$(git rev-parse --git-common-dir)
+if [[ "$git_common_dir" != /* ]]; then
+  git_common_dir="$PWD/$git_common_dir"
+fi
+marker="$git_common_dir/servosaurus-data-worktree-owned"
 
 git fetch origin +data:refs/remotes/origin/data
 if [ -d web/public/data/.git ] || [ -f web/public/data/.git ]; then
