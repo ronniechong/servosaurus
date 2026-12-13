@@ -65,9 +65,5 @@ export function findPostcode(rows: PostcodeRow[], postcode: string): PostcodeRow
 export function findLocality(rows: PostcodeRow[], query: string): PostcodeRow | null {
   const normalised = normaliseSearchText(query);
   if (!normalised) return null;
-  return (
-    rows.find((row) => normaliseSearchText(row.locality) === normalised) ??
-    rows.find((row) => normaliseSearchText(row.locality).startsWith(normalised)) ??
-    null
-  );
+  return rows.find((row) => normaliseSearchText(row.locality) === normalised) ?? null;
 }

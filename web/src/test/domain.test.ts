@@ -5,7 +5,7 @@ import { distanceKm } from '../domain/distance';
 import { filterStations, priceForFuel } from '../domain/filter';
 import { matchesSearch, searchStations } from '../domain/search';
 import { sortStations } from '../domain/sort';
-import { parsePostcodesCsv } from '../geo/postcodes';
+import { findLocality, parsePostcodesCsv } from '../geo/postcodes';
 import { config } from '../config';
 import fixtureStationsJson from './fixtures/stations.json';
 
@@ -186,5 +186,6 @@ describe('data shape helpers', () => {
     );
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ postcode: '3000', locality: 'Melbourne', state: 'VIC' });
+    expect(findLocality(rows, 'Mel')).toBeNull();
   });
 });
