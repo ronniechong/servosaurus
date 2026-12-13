@@ -18,7 +18,11 @@ if [ -d web/public/data/.git ] || [ -f web/public/data/.git ]; then
   fi
   git -C web/public/data reset --hard refs/remotes/origin/data
 else
-  if [ -e web/public/data ] && [ -n "$(find web/public/data -mindepth 1 -print -quit 2>/dev/null)" ]; then
+  if { [ -e web/public/data ] || [ -L web/public/data ]; } && [ ! -d web/public/data ]; then
+    printf '%s\n' 'web/public/data already exists and is not a git worktree; move it aside first.' >&2
+    exit 1
+  fi
+  if [ -d web/public/data ] && [ -n "$(find web/public/data -mindepth 1 -print -quit 2>/dev/null)" ]; then
     printf '%s\n' 'web/public/data already exists and is not a git worktree; move it aside first.' >&2
     exit 1
   fi
