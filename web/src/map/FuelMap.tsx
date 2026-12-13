@@ -86,6 +86,8 @@ export function FuelMap({
       style: config.mapStyleUrl,
       center: [initialCenterRef.current.lon, initialCenterRef.current.lat],
       zoom: initialZoomRef.current,
+      minZoom: 3,
+      maxBounds: config.australiaBounds,
       attributionControl: { compact: true },
     });
     mapRef.current = map;

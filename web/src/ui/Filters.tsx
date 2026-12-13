@@ -48,7 +48,7 @@ export function Filters({
   onHideFlaggedChange,
 }: FiltersProps) {
   return (
-    <div className="space-y-2 border-b border-slate-200 bg-white p-3">
+    <div className="space-y-2 p-2">
       <div className="flex gap-2">
         <input
           value={query}

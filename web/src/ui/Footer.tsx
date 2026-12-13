@@ -1,6 +1,6 @@
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white px-3 py-1.5 text-[10px] leading-4 text-slate-600 lg:py-2 lg:text-[11px] lg:leading-5">
+    <footer className="space-y-2 text-xs leading-5 text-slate-600">
       <p>© State of Victoria accessed via the Victorian Government Service Victoria Platform</p>
       <p>
         NSW/ACT fuel price data: FuelCheck (Transport for NSW). Postcode data: Matthew Proctor's

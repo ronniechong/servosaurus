@@ -17,7 +17,7 @@ function localTime(iso: string): string {
 
 export function FreshnessStrip({ meta }: { meta: MetaFile }) {
   return (
-    <div className="flex flex-nowrap gap-x-4 overflow-x-auto whitespace-nowrap border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 lg:flex-wrap lg:gap-y-1 lg:py-2">
+    <div className="flex flex-nowrap gap-x-3 overflow-x-auto whitespace-nowrap text-[10px] text-slate-700">
       {(['NSW', 'ACT', 'VIC'] as StateCode[]).map((state) => {
         const source = meta.sources[stateSource[state]];
         const failed = source.status !== 'ok';
