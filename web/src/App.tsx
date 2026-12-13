@@ -336,7 +336,7 @@ export default function App() {
       >
         <div className="border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:rounded-xl lg:border">
           <div className="flex items-center gap-2 px-3 pt-2">
-            <img src="/logo-placeholder.svg" alt="" className="h-8 w-8 rounded-lg" />
+            <img src="/logo.svg" alt="" className="h-7 w-7 rounded-lg" />
             <h1 className="min-w-0 flex-1 truncate text-lg font-black tracking-tight text-emerald-800">
               Servosaurus
             </h1>
