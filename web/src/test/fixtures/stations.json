@@ -1,0 +1,338 @@
+[
+  {
+    "station_id": "nsw:1",
+    "name": "Shell Reddy Express Coffs Harbour",
+    "brand": "Reddy Express",
+    "address": "208-212 Pacific Hwy North, Coffs Harbour NSW 2450",
+    "suburb": "Coffs Harbour",
+    "postcode": "2450",
+    "lat": -30.286083,
+    "lon": 153.124146,
+    "extras": {},
+    "prices": [
+      {
+        "fuel_type": "DL",
+        "price_cpl": 253.9,
+        "price_updated_at": "2026-12-10T00:30:24Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "E10",
+        "price_cpl": 205.8,
+        "price_updated_at": "2026-12-05T19:15:23Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "P95",
+        "price_cpl": 225.3,
+        "price_updated_at": "2026-12-05T19:15:23Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "P98",
+        "price_cpl": 232.8,
+        "price_updated_at": "2026-12-05T19:15:23Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "U91",
+        "price_cpl": 207.8,
+        "price_updated_at": "2026-12-05T19:15:23Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      }
+    ],
+    "state": "NSW"
+  },
+  {
+    "station_id": "nsw:18711",
+    "name": "BP Nicholls",
+    "brand": "BP",
+    "address": "6 GOLD CREEK RD, NICHOLLS ACT 2913",
+    "suburb": "NICHOLLS",
+    "postcode": "2913",
+    "lat": -35.1935302,
+    "lon": 149.0869347,
+    "extras": {},
+    "prices": [
+      {
+        "fuel_type": "E10",
+        "price_cpl": 201.5,
+        "price_updated_at": "2026-12-07T18:18:50Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "P98",
+        "price_cpl": 228.5,
+        "price_updated_at": "2026-12-09T12:21:23Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "PDL",
+        "price_cpl": 259.5,
+        "price_updated_at": "2026-12-07T18:18:50Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      },
+      {
+        "fuel_type": "U91",
+        "price_cpl": 203.5,
+        "price_updated_at": "2026-12-07T18:18:50Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {}
+      }
+    ],
+    "state": "ACT"
+  },
+  {
+    "station_id": "vic:++fMKY2eTmgs88nqZqGFNU7JOzT/GNyA6vLpZKMcPgM=",
+    "name": "7-Eleven Torquay",
+    "brand": "7-Eleven",
+    "address": "85 Geelong Road, Torquay, 3228",
+    "suburb": "Torquay",
+    "postcode": "3228",
+    "lat": -38.32405165395786,
+    "lon": 144.31739364327652,
+    "extras": {
+      "phone": "03 9541 0711",
+      "opening_hours": null,
+      "brand_type": "major"
+    },
+    "prices": [
+      {
+        "fuel_type": "P95",
+        "price_cpl": 216.9,
+        "price_updated_at": "2026-12-10T22:30:27Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": true
+        }
+      },
+      {
+        "fuel_type": "P98",
+        "price_cpl": 225.9,
+        "price_updated_at": "2026-12-10T22:30:27Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": true
+        }
+      },
+      {
+        "fuel_type": "PDL",
+        "price_cpl": 253.9,
+        "price_updated_at": "2026-12-10T20:12:16Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": true
+        }
+      },
+      {
+        "fuel_type": "U91",
+        "price_cpl": 199.9,
+        "price_updated_at": "2026-12-10T22:30:27Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": true
+        }
+      }
+    ],
+    "state": "VIC"
+  },
+  {
+    "station_id": "vic:+3ilgEq9OuCV9hrPLrdOvkQjhTZA8qaBtvRvlUCZQtM=",
+    "name": "Bundalong Riverside Resort",
+    "brand": "Independent",
+    "address": "44 Old Murray Valley Highway, BRIMIN, 3685",
+    "suburb": "BRIMIN",
+    "postcode": "3685",
+    "lat": -36.06930787,
+    "lon": 146.20500883,
+    "extras": {
+      "phone": "0357268268",
+      "opening_hours": {
+        "fri": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        },
+        "mon": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        },
+        "sat": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        },
+        "sun": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        },
+        "thu": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        },
+        "tue": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        },
+        "wed": {
+          "to": "17:00",
+          "from": "09:00",
+          "state": "openPartialDay"
+        }
+      },
+      "brand_type": "major"
+    },
+    "prices": [
+      {
+        "fuel_type": "DL",
+        "price_cpl": null,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": false
+        }
+      },
+      {
+        "fuel_type": "P98",
+        "price_cpl": null,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": false
+        }
+      },
+      {
+        "fuel_type": "U91",
+        "price_cpl": null,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": false
+        }
+      }
+    ],
+    "state": "VIC"
+  },
+  {
+    "station_id": "vic:1Tv2g7eQ3sMReiwuIu0kjFPotMhHFOUn1UX4szY6V7c=",
+    "name": "Caltex Ararat",
+    "brand": "Caltex",
+    "address": "3-5 Lambert Street, Ararat, 3377",
+    "suburb": "Ararat",
+    "postcode": "3377",
+    "lat": -37.2819441095269,
+    "lon": 142.92738764830935,
+    "extras": {
+      "phone": "0353524361",
+      "opening_hours": {
+        "fri": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        },
+        "mon": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        },
+        "sat": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        },
+        "sun": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        },
+        "thu": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        },
+        "tue": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        },
+        "wed": {
+          "to": "00:00",
+          "from": "00:00",
+          "state": "openAllDay"
+        }
+      },
+      "brand_type": "major"
+    },
+    "prices": [
+      {
+        "fuel_type": "LPG",
+        "price_cpl": null,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": false
+        }
+      },
+      {
+        "fuel_type": "P98",
+        "price_cpl": 299.9,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": true
+        }
+      },
+      {
+        "fuel_type": "PDL",
+        "price_cpl": 299.9,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": [],
+        "extras": {
+          "is_available": true
+        }
+      },
+      {
+        "fuel_type": "U91",
+        "price_cpl": 299.9,
+        "price_updated_at": "2026-12-10T19:00:00Z",
+        "outlier": false,
+        "flags": ["in_doubt"],
+        "extras": {
+          "is_available": true
+        }
+      }
+    ],
+    "state": "VIC"
+  }
+]

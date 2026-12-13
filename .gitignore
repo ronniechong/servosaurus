@@ -9,3 +9,7 @@ target/
 *.db
 .DS_Store
 work/
+web/node_modules/
+web/dist/
+web/public/data/
+web/*.tsbuildinfo
