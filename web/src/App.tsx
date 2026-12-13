@@ -180,6 +180,7 @@ export default function App() {
   }, [query, stations, geocoder, selectedStates]);
 
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
+  const stationSearchActive = effectiveQuery.trim().length > 0;
   const effectiveLocation = activeLocation ?? defaultLocation;
   const filteredStations = useMemo(
     () =>
@@ -189,8 +190,8 @@ export default function App() {
         states: selectedStates,
         query: effectiveQuery,
         hideFlagged,
-        origin: effectiveLocation,
-        radiusKm,
+        origin: stationSearchActive ? null : effectiveLocation,
+        radiusKm: stationSearchActive ? null : radiusKm,
       }),
     [
       stations,
@@ -198,6 +199,7 @@ export default function App() {
       selectedBrands,
       selectedStates,
       effectiveQuery,
+      stationSearchActive,
       hideFlagged,
       effectiveLocation,
       radiusKm,
