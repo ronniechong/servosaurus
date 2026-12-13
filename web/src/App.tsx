@@ -223,29 +223,32 @@ export default function App() {
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
   const stationSearchActive = effectiveQuery.trim().length > 0;
   const effectiveLocation = activeLocation ?? defaultLocation;
-  const filteredStations = useMemo(
-    () =>
-      filterStations(stations, {
-        fuelType: activeFuelType,
-        brands: selectedBrands,
-        states: selectedStates,
-        query: effectiveQuery,
-        hideFlagged,
-        origin: stationSearchActive ? null : effectiveLocation,
-        radiusKm: stationSearchActive ? null : radiusKm,
-      }),
-    [
-      stations,
-      activeFuelType,
-      selectedBrands,
-      selectedStates,
-      effectiveQuery,
-      stationSearchActive,
+  const filteredStations = useMemo(() => {
+    const criteria = {
+      fuelType: activeFuelType,
+      brands: selectedBrands,
+      states: selectedStates,
+      query: effectiveQuery,
       hideFlagged,
-      effectiveLocation,
+    };
+    const nearby = filterStations(stations, {
+      ...criteria,
+      origin: effectiveLocation,
       radiusKm,
-    ],
-  );
+    });
+    if (!stationSearchActive || nearby.length > 0) return nearby;
+    return filterStations(stations, { ...criteria, origin: null, radiusKm: null });
+  }, [
+    stations,
+    activeFuelType,
+    selectedBrands,
+    selectedStates,
+    effectiveQuery,
+    stationSearchActive,
+    hideFlagged,
+    effectiveLocation,
+    radiusKm,
+  ]);
 
   const sortedStations = useMemo(
     () => sortStations(filteredStations, activeFuelType, sortMode, effectiveLocation),
