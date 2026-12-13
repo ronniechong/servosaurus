@@ -251,6 +251,7 @@ export default function App() {
           label: 'your location',
         });
         setLocationQuery(null);
+        setQuery('');
         setSortMode('distance');
       },
       () => setLocationError('Could not get your location'),
