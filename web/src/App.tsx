@@ -22,9 +22,33 @@ interface ActiveLocation extends Coordinates {
 const preferredFuelOrder = ['U91', 'E10', 'P95', 'P98', 'DL', 'PDL', 'LPG'];
 const defaultLocation: ActiveLocation = { ...config.defaultCenter, label: 'Melbourne' };
 
+function readStringStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage can be unavailable in hardened browsing modes.
+  }
+}
+
+function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage can be unavailable in hardened browsing modes.
+  }
+}
+
 function readJsonStorage<T>(key: string): T | null {
   try {
-    const value = localStorage.getItem(key);
+    const value = readStringStorage(key);
     return value ? (JSON.parse(value) as T) : null;
   } catch {
     return null;
@@ -56,7 +80,7 @@ export default function App() {
     readJsonStorage<ActiveLocation>('servosaurus.location'),
   );
   const [fuelType, setFuelType] = useState(
-    () => localStorage.getItem('servosaurus.fuel') ?? config.defaultFuelType,
+    () => readStringStorage('servosaurus.fuel') ?? config.defaultFuelType,
   );
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [selectedStates, setSelectedStates] = useState<StateCode[]>(['NSW', 'ACT', 'VIC']);
@@ -86,17 +110,16 @@ export default function App() {
   const activeFuelType = fuelTypes.includes(fuelType) ? fuelType : config.defaultFuelType;
 
   useEffect(() => {
-    localStorage.setItem('servosaurus.fuel', activeFuelType);
+    writeStorage('servosaurus.fuel', activeFuelType);
   }, [activeFuelType]);
 
   useEffect(() => {
-    if (activeLocation)
-      localStorage.setItem('servosaurus.location', JSON.stringify(activeLocation));
-    else localStorage.removeItem('servosaurus.location');
+    if (activeLocation) writeStorage('servosaurus.location', JSON.stringify(activeLocation));
+    else removeStorage('servosaurus.location');
   }, [activeLocation]);
 
   useEffect(() => {
-    localStorage.setItem('servosaurus.favourites', JSON.stringify([...favourites]));
+    writeStorage('servosaurus.favourites', JSON.stringify([...favourites]));
   }, [favourites]);
 
   useEffect(() => {
