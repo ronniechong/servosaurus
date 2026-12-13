@@ -1,4 +1,4 @@
-import { LocateFixed } from 'lucide-react';
+import { LocateFixed, X } from 'lucide-react';
 import type { StateCode } from '../data/types';
 import type { SortMode } from '../domain/sort';
 import { Button } from './button';
@@ -10,6 +10,7 @@ interface FiltersProps {
   query: string;
   onQueryChange: (value: string) => void;
   onUseLocation: () => void;
+  onClearLocation: () => void;
   locationLabel: string | null;
   fuelType: string;
   fuelTypes: string[];
@@ -31,6 +32,7 @@ export function Filters({
   query,
   onQueryChange,
   onUseLocation,
+  onClearLocation,
   locationLabel,
   fuelType,
   fuelTypes,
@@ -61,7 +63,17 @@ export function Filters({
         </Button>
       </div>
       {locationLabel ? (
-        <p className="truncate text-xs text-emerald-800">Near {locationLabel}</p>
+        <div className="flex items-center gap-1 text-xs text-emerald-800">
+          <p className="min-w-0 flex-1 truncate">Near {locationLabel}</p>
+          <button
+            type="button"
+            onClick={onClearLocation}
+            aria-label="Clear location"
+            className="rounded p-0.5 hover:bg-emerald-50"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       ) : (
         <p className="text-xs text-slate-500">Defaulting to U91 over Melbourne.</p>
       )}

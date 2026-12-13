@@ -237,6 +237,13 @@ export default function App() {
     }
   }
 
+  function clearLocation() {
+    setActiveLocation(null);
+    setLocationQuery(null);
+    setQuery('');
+    setSortMode('price');
+  }
+
   function useMyLocation() {
     setLocationError(null);
     if (!navigator.geolocation) {
@@ -364,6 +371,7 @@ export default function App() {
             query={query}
             onQueryChange={handleQueryChange}
             onUseLocation={useMyLocation}
+            onClearLocation={clearLocation}
             locationLabel={activeLocation?.label ?? null}
             fuelType={activeFuelType}
             fuelTypes={fuelTypes.length ? fuelTypes : [config.defaultFuelType]}
