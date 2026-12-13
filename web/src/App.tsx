@@ -98,6 +98,8 @@ export default function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const searchVersionRef = useRef(0);
+  const infoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const attributionDialogRef = useRef<HTMLDivElement | null>(null);
   const geocoder = useMemo(() => createGeocoder(), []);
 
   useEffect(() => {
@@ -124,6 +126,44 @@ export default function App() {
   useEffect(() => {
     writeStorage('servosaurus.favourites', JSON.stringify([...favourites]));
   }, [favourites]);
+
+  useEffect(() => {
+    if (!infoOpen) return;
+    const dialog = attributionDialogRef.current;
+    const infoButton = infoButtonRef.current;
+    const focusableElements = () =>
+      dialog
+        ? [
+            ...dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea'),
+          ].filter((element) => !element.hasAttribute('disabled'))
+        : [];
+    focusableElements()[0]?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setInfoOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = focusableElements();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      infoButton?.focus();
+    };
+  }, [infoOpen]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -360,6 +400,7 @@ export default function App() {
               <List className="h-4 w-4" />
             </Button>
             <Button
+              ref={infoButtonRef}
               variant="outline"
               size="icon"
               onClick={() => setInfoOpen(true)}
@@ -453,6 +494,7 @@ export default function App() {
           onClick={() => setInfoOpen(false)}
         >
           <div
+            ref={attributionDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="attribution-title"
