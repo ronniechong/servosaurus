@@ -1,6 +1,6 @@
 # Website v1 — design (M2)
 
-Status: **draft for owner review**. Nothing under `web/` is built until this is approved.
+Status: **approved 2026-12-13**.
 The built site is reviewed locally before anything deploys to Pages.
 
 ## 1. Scope
@@ -116,14 +116,13 @@ web/src/
 3. Only after sign-off: an `aggregate-and-deploy` workflow builds `web/` with the data
    files copied in and deploys Pages.
 
-## 8. Decisions needed from the owner
+## 8. Owner decisions (2026-12-13)
 
-1. **Pages on a private repo:** GitHub Pages for a private repo needs a paid plan.
-   Options: make the code repo public at deploy time (it is scrub-gated already), or
-   pay for Pro, or host elsewhere (e.g. Cloudflare Pages free). Affects only step 7.3.
-2. **Postcodes file:** add `postcodes.json` to the pipeline (refreshed rarely) or bundle
-   a slimmed CSV in `web/` at build time. Proposal: bundle in `web/` (no pipeline change).
-3. **Pin colour scope:** relative to stations in view (proposal) or to the whole state.
-4. **Default view:** last-used fuel + location from `localStorage`, else U91 over Sydney
-   with a "use my location" prompt (proposal).
-5. **Hide flagged by default?** Proposal: show with badges, toggle to hide.
+1. **Hosting:** the code repo goes public when the site is ready for production; Pages
+   deploys then. Until then review is local only.
+2. **Postcodes:** bundle a slimmed postcode/locality CSV in `web/` at build time (no
+   pipeline change).
+3. **Pin colour scope:** relative to stations in view.
+4. **Default view:** last-used fuel + location from `localStorage`, else **U91 over
+   Melbourne**, with a "use my location" prompt.
+5. **Flagged prices:** shown with badges; a toggle hides them (off by default).
