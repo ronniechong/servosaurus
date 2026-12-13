@@ -133,11 +133,14 @@ export default function App() {
         try {
           const postcodeRows = await loadPostcodeRows();
           if (version !== searchVersionRef.current) return;
+          const allowedPostcodeRows = postcodeRows.filter((row) =>
+            selectedStates.includes(row.state),
+          );
 
           const postcodeMatch = /^\d{4}$/.test(trimmed)
-            ? findPostcode(postcodeRows, trimmed)
+            ? findPostcode(allowedPostcodeRows, trimmed)
             : null;
-          const localityMatch = postcodeMatch ?? findLocality(postcodeRows, trimmed);
+          const localityMatch = postcodeMatch ?? findLocality(allowedPostcodeRows, trimmed);
           if (localityMatch) {
             setActiveLocation({
               lat: localityMatch.lat,
@@ -171,7 +174,7 @@ export default function App() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, stations, geocoder]);
+  }, [query, stations, geocoder, selectedStates]);
 
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
   const effectiveLocation = activeLocation ?? defaultLocation;
