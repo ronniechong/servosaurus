@@ -6,6 +6,7 @@ import { filterStations, priceForFuel } from '../domain/filter';
 import { matchesSearch, searchStations } from '../domain/search';
 import { sortStations } from '../domain/sort';
 import { parsePostcodesCsv } from '../geo/postcodes';
+import { config } from '../config';
 import fixtureStationsJson from './fixtures/stations.json';
 
 function price(fuelType: string, priceCpl: number | null, flags: Price['flags'] = []): Price {
@@ -133,6 +134,15 @@ describe('filter', () => {
     });
     expect(rows.map((row) => row.station_id)).toContain('vic:cheap');
     expect(rows.map((row) => row.station_id)).not.toContain('nsw:far');
+  });
+
+  it('applies the 5 km default Melbourne radius', () => {
+    const rows = filterStations(stations, {
+      fuelType: 'U91',
+      origin: config.defaultCenter,
+      radiusKm: 5,
+    });
+    expect(rows.map((row) => row.station_id)).toEqual(['vic:cheap', 'vic:unavailable']);
   });
 });
 

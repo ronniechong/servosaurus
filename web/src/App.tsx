@@ -20,6 +20,7 @@ interface ActiveLocation extends Coordinates {
 }
 
 const preferredFuelOrder = ['U91', 'E10', 'P95', 'P98', 'DL', 'PDL', 'LPG'];
+const defaultLocation: ActiveLocation = { ...config.defaultCenter, label: 'Melbourne' };
 
 function readJsonStorage<T>(key: string): T | null {
   try {
@@ -150,6 +151,7 @@ export default function App() {
   }, [query, stations, geocoder]);
 
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
+  const effectiveLocation = activeLocation ?? defaultLocation;
   const filteredStations = useMemo(
     () =>
       filterStations(stations, {
@@ -158,8 +160,8 @@ export default function App() {
         states: selectedStates,
         query: effectiveQuery,
         hideFlagged,
-        origin: activeLocation,
-        radiusKm: activeLocation ? radiusKm : null,
+        origin: effectiveLocation,
+        radiusKm,
       }),
     [
       stations,
@@ -168,14 +170,14 @@ export default function App() {
       selectedStates,
       effectiveQuery,
       hideFlagged,
-      activeLocation,
+      effectiveLocation,
       radiusKm,
     ],
   );
 
   const sortedStations = useMemo(
-    () => sortStations(filteredStations, activeFuelType, sortMode, activeLocation),
-    [filteredStations, activeFuelType, sortMode, activeLocation],
+    () => sortStations(filteredStations, activeFuelType, sortMode, effectiveLocation),
+    [filteredStations, activeFuelType, sortMode, effectiveLocation],
   );
 
   const brands = useMemo(
@@ -186,7 +188,7 @@ export default function App() {
     [stations],
   );
 
-  const center = activeLocation ?? config.defaultCenter;
+  const center = effectiveLocation;
   const selectedStation =
     stations.find((station) => station.station_id === selectedStationId) ?? null;
   const mixesBorderSources =
@@ -278,7 +280,7 @@ export default function App() {
     stations: sortedStations,
     totalCount: sortedStations.length,
     fuelType: activeFuelType,
-    origin: activeLocation,
+    origin: effectiveLocation,
     favourites,
     selectedId: selectedStationId,
     onSelect: (station: Station) => setSelectedStationId(station.station_id),
