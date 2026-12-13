@@ -221,7 +221,6 @@ export default function App() {
   }, [query, stations, geocoder, selectedStates, locationQuery]);
 
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
-  const stationSearchActive = effectiveQuery.trim().length > 0;
   const effectiveLocation = activeLocation ?? defaultLocation;
   const filteredStations = useMemo(() => {
     const criteria = {
@@ -236,15 +235,13 @@ export default function App() {
       origin: effectiveLocation,
       radiusKm,
     });
-    if (!stationSearchActive || nearby.length > 0) return nearby;
-    return filterStations(stations, { ...criteria, origin: null, radiusKm: null });
+    return nearby;
   }, [
     stations,
     activeFuelType,
     selectedBrands,
     selectedStates,
     effectiveQuery,
-    stationSearchActive,
     hideFlagged,
     effectiveLocation,
     radiusKm,
