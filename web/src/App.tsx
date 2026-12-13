@@ -184,6 +184,7 @@ export default function App() {
             ? findPostcode(allowedPostcodeRows, trimmed)
             : null;
           const localityMatch = postcodeMatch ?? findLocality(allowedPostcodeRows, trimmed);
+          const locationAlreadyActive = sameLocationQuery(trimmed, locationQuery);
           if (localityMatch) {
             setActiveLocation({
               lat: localityMatch.lat,
@@ -191,7 +192,7 @@ export default function App() {
               label: `${localityMatch.locality} ${localityMatch.postcode}`,
             });
             setLocationQuery(trimmed);
-            setSortMode('distance');
+            if (!locationAlreadyActive) setSortMode('distance');
             setLocationError(null);
             return;
           }
@@ -202,7 +203,7 @@ export default function App() {
           if (result) {
             setActiveLocation({ lat: result.lat, lon: result.lon, label: result.label });
             setLocationQuery(trimmed);
-            setSortMode('distance');
+            if (!locationAlreadyActive) setSortMode('distance');
             setLocationError(null);
           }
         } catch (error) {
@@ -217,7 +218,7 @@ export default function App() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, stations, geocoder, selectedStates]);
+  }, [query, stations, geocoder, selectedStates, locationQuery]);
 
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
   const stationSearchActive = effectiveQuery.trim().length > 0;
