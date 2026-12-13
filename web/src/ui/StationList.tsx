@@ -94,9 +94,9 @@ export function StationList({
               <button
                 type="button"
                 onClick={() => onSelect(station)}
-                className="flex w-full items-center gap-2 px-2.5 py-1.5 pr-9 text-left"
+                className="flex w-full items-center gap-3 px-2.5 py-1.5 pr-9 text-left"
               >
-                <div className="w-14 shrink-0 leading-6">
+                <div className="w-[4.5rem] shrink-0 whitespace-nowrap leading-6">
                   {isUnavailable(price) ? (
                     <span className="text-xs font-medium text-slate-500">Unavailable</span>
                   ) : (
