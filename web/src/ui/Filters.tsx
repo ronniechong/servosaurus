@@ -1,6 +1,5 @@
 import { LocateFixed, X } from 'lucide-react';
 import type { StateCode } from '../data/types';
-import type { SortMode } from '../domain/sort';
 import { Button } from './button';
 import { cn } from './utils';
 
@@ -22,8 +21,6 @@ interface FiltersProps {
   onToggleState: (state: StateCode) => void;
   radiusKm: number;
   onRadiusChange: (radius: number) => void;
-  sortMode: SortMode;
-  onSortModeChange: (mode: SortMode) => void;
   hideFlagged: boolean;
   onHideFlaggedChange: (hide: boolean) => void;
 }
@@ -44,8 +41,6 @@ export function Filters({
   onToggleState,
   radiusKm,
   onRadiusChange,
-  sortMode,
-  onSortModeChange,
   hideFlagged,
   onHideFlaggedChange,
 }: FiltersProps) {
@@ -56,7 +51,7 @@ export function Filters({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Search name / suburb / postcode / address"
-          className="h-9 min-w-0 flex-1 rounded-md lg:h-10 border border-slate-300 px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+          className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
         />
         <Button variant="outline" size="icon" onClick={onUseLocation} title="Use my location">
           <LocateFixed className="h-4 w-4" />
@@ -143,18 +138,6 @@ export function Filters({
                 {radius} km
               </option>
             ))}
-          </select>
-        </label>
-
-        <label className="flex items-center gap-1">
-          Sort
-          <select
-            value={sortMode}
-            onChange={(event) => onSortModeChange(event.target.value as SortMode)}
-            className="h-8 rounded-md border border-slate-300 bg-white px-2"
-          >
-            <option value="price">price</option>
-            <option value="distance">distance</option>
           </select>
         </label>
 
