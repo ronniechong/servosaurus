@@ -1,6 +1,6 @@
 import type { Price, StateCode, Station } from '../data/types';
 import { distanceKm, type Coordinates } from './distance';
-import { matchesSearch } from './search';
+import { matchesSearch, normaliseSearchText } from './search';
 
 export interface FilterCriteria {
   fuelType: string;
@@ -38,7 +38,8 @@ export function filterStations(stations: Station[], criteria: FilterCriteria): S
     if (!matchesSearch(station, criteria.query ?? '')) return false;
 
     if (criteria.origin && criteria.radiusKm != null) {
-      return distanceKm(criteria.origin, station) <= criteria.radiusKm;
+      if (distanceKm(criteria.origin, station) <= criteria.radiusKm) return true;
+      return normaliseSearchText(station.name) === normaliseSearchText(criteria.query ?? '');
     }
     return true;
   });

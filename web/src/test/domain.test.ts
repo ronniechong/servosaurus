@@ -136,6 +136,24 @@ describe('filter', () => {
     expect(rows.map((row) => row.station_id)).not.toContain('nsw:far');
   });
 
+  it('keeps exact station-name matches findable outside the radius', () => {
+    const rows = filterStations(stations, {
+      fuelType: 'U91',
+      query: 'shell albury',
+      origin: config.defaultCenter,
+      radiusKm: 5,
+    });
+    expect(rows.map((row) => row.station_id)).toEqual(['nsw:far']);
+    expect(
+      filterStations(stations, {
+        fuelType: 'U91',
+        query: 'shell',
+        origin: config.defaultCenter,
+        radiusKm: 5,
+      }),
+    ).toEqual([]);
+  });
+
   it('applies the 5 km default Melbourne radius', () => {
     const rows = filterStations(stations, {
       fuelType: 'U91',
