@@ -7,14 +7,32 @@ export const priceColourHex: Record<PriceColour, string> = {
   grey: '#6b7280',
 };
 
-export function colourForPrice(price: number | null, visiblePrices: number[]): PriceColour {
-  if (price == null || visiblePrices.length === 0) return 'grey';
+function cheaperCount(sortedPrices: number[], price: number): number {
+  let low = 0;
+  let high = sortedPrices.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (sortedPrices[middle] < price) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+export function createPriceColourScale(
+  visiblePrices: number[],
+): (price: number | null) => PriceColour {
   const sorted = [...visiblePrices].sort((a, b) => a - b);
-  const cheaperCount = sorted.filter((candidate) => candidate < price).length;
-  const percentile = cheaperCount / sorted.length;
-  if (percentile < 1 / 3) return 'green';
-  if (percentile < 2 / 3) return 'amber';
-  return 'red';
+  return (price) => {
+    if (price == null || sorted.length === 0) return 'grey';
+    const percentile = cheaperCount(sorted, price) / sorted.length;
+    if (percentile < 1 / 3) return 'green';
+    if (percentile < 2 / 3) return 'amber';
+    return 'red';
+  };
+}
+
+export function colourForPrice(price: number | null, visiblePrices: number[]): PriceColour {
+  return createPriceColourScale(visiblePrices)(price);
 }
 
 export function coloursForStations<T extends { price: number | null }>(

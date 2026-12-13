@@ -8,7 +8,7 @@ import {
 import { useCallback, useEffect, useRef } from 'react';
 import { config } from '../config';
 import type { Station } from '../data/types';
-import { colourForPrice, priceColourHex } from '../domain/colour';
+import { createPriceColourScale, priceColourHex } from '../domain/colour';
 import type { Coordinates } from '../domain/distance';
 import { priceForFuel } from '../domain/filter';
 
@@ -22,11 +22,12 @@ interface FuelMapProps {
 }
 
 function stationFeatures(stations: Station[], fuelType: string, visiblePrices: number[]) {
+  const colourScale = createPriceColourScale(visiblePrices);
   return {
     type: 'FeatureCollection' as const,
     features: stations.map((station) => {
       const price = priceForFuel(station, fuelType)?.price_cpl ?? null;
-      const colour = colourForPrice(price, visiblePrices);
+      const colour = colourScale(price);
       return {
         type: 'Feature' as const,
         geometry: {
