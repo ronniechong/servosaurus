@@ -13,19 +13,23 @@ export interface SiteData {
   stations: Station[];
 }
 
+const dataBase = `${import.meta.env.BASE_URL}data`;
+
 export async function loadMeta(): Promise<MetaFile> {
-  return fetchJson<MetaFile>('/data/meta.json');
+  return fetchJson<MetaFile>(`${dataBase}/meta.json`);
 }
 
 export async function loadStationsGeoJson(): Promise<StationGeoJson> {
-  return fetchJson<StationGeoJson>('/data/stations.geojson');
+  return fetchJson<StationGeoJson>(`${dataBase}/stations.geojson`);
 }
 
 export async function loadLatest(
   states: StateCode[] = ['NSW', 'ACT', 'VIC'],
 ): Promise<LatestFile[]> {
   return Promise.all(
-    states.map((state) => fetchJson<LatestFile>(`/data/latest/${state.toLowerCase()}.json`)),
+    states.map((state) =>
+      fetchJson<LatestFile>(`${dataBase}/latest/${state.toLowerCase()}.json`),
+    ),
   );
 }
 

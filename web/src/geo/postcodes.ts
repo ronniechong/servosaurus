@@ -49,7 +49,7 @@ export function parsePostcodesCsv(csv: string): PostcodeRow[] {
 }
 
 export function loadPostcodeRows(): Promise<PostcodeRow[]> {
-  postcodeRowsPromise ??= fetch('/postcodes.csv')
+  postcodeRowsPromise ??= fetch(`${import.meta.env.BASE_URL}postcodes.csv`)
     .then((response) => {
       if (!response.ok) throw new Error(`Could not load postcodes: ${response.status}`);
       return response.text();

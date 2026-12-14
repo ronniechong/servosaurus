@@ -47,7 +47,7 @@ export function ControlPanel({
       >
         <div className="min-h-full border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:min-h-0 lg:rounded-xl lg:border">
           <div className="flex h-12 items-center gap-2 px-2 pt-1">
-            <img src="/logo.svg" alt="" className="h-6 w-6" />
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-6 w-6" />
             <div className="min-w-0 flex-1">
               <h1 className="truncate text-base font-black tracking-tight text-emerald-800">
                 Servosaurus
