@@ -4,8 +4,8 @@ import type { Station } from '../data/types';
 import { distanceKm, type Coordinates } from '../domain/distance';
 import { isUnavailable, priceForFuel } from '../domain/filter';
 import type { SortMode } from '../domain/sort';
-import { FlagBadges } from './flagBadges';
-import { cn } from './utils';
+import { FlagBadges } from './FlagBadges';
+import { cn } from '../lib/utils';
 
 function formatUpdated(iso: string | null): string {
   if (!iso) return 'unknown update time';
@@ -16,7 +16,7 @@ function formatUpdated(iso: string | null): string {
   return `${Math.floor(hours / 24)} d ago`;
 }
 
-interface StationListProps {
+export interface StationListProps {
   stations: Station[];
   totalCount: number;
   fuelType: string;

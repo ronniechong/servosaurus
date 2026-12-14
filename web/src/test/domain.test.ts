@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Price, Station } from '../data/types';
-import { colourForPrice } from '../domain/colour';
+import { colourForPrice, createPriceColourScale } from '../domain/colour';
 import { distanceKm } from '../domain/distance';
-import { filterStations, priceForFuel } from '../domain/filter';
-import { matchesSearch, searchStations } from '../domain/search';
+import { filterStations, isFlagged, isUnavailable, priceForFuel } from '../domain/filter';
+import { fuelTypesFor } from '../domain/fuels';
+import { matchesSearch, normaliseSearchText, searchStations } from '../domain/search';
 import { sortStations } from '../domain/sort';
-import { findLocality, parsePostcodesCsv } from '../geo/postcodes';
+import { findLocality, findPostcode, parsePostcodesCsv } from '../geo/postcodes';
 import { config } from '../config';
 import fixtureStationsJson from './fixtures/stations.json';
 
@@ -211,6 +212,89 @@ describe('colour', () => {
     expect(colourForPrice(220, visible)).toBe('red');
     expect(colourForPrice(null, visible)).toBe('grey');
   });
+
+  it('returns grey for an empty scale and green when all prices are equal', () => {
+    const empty = createPriceColourScale([]);
+    expect(empty(180)).toBe('grey');
+    const uniform = createPriceColourScale([190, 190, 190]);
+    expect(uniform(190)).toBe('green');
+  });
+});
+
+describe('fuels', () => {
+  it('orders preferred fuels first, then unknown codes alphabetically', () => {
+    const rows = fuelTypesFor([
+      station({ prices: [price('DL', 210), price('U91', 180)] }),
+      station({ prices: [price('P98', 220), price('XX1', 150), price('AA9', 140)] }),
+    ]);
+    expect(rows).toEqual(['U91', 'P98', 'DL', 'AA9', 'XX1']);
+  });
+
+  it('returns an empty list when no stations are loaded', () => {
+    expect(fuelTypesFor([])).toEqual([]);
+  });
+});
+
+describe('availability flags', () => {
+  it('treats null price or is_available=false as unavailable', () => {
+    expect(isUnavailable(undefined)).toBe(true);
+    expect(isUnavailable(price('U91', null))).toBe(true);
+    expect(
+      isUnavailable({ ...price('U91', 189.9), extras: { is_available: false } }),
+    ).toBe(true);
+    expect(isUnavailable(price('U91', 189.9))).toBe(false);
+  });
+
+  it('flags only prices carrying flags', () => {
+    expect(isFlagged(price('U91', 189.9))).toBe(false);
+    expect(isFlagged(price('U91', 189.9, ['stale']))).toBe(true);
+    expect(isFlagged(undefined)).toBe(false);
+  });
+});
+
+describe('sort tiebreaks', () => {
+  it('falls back to name then station id for equal prices', () => {
+    const rows = sortStations(
+      [
+        station({ station_id: 'vic:b', name: 'Bravo', prices: [price('U91', 180)] }),
+        station({ station_id: 'vic:a', name: 'Alpha', prices: [price('U91', 180)] }),
+      ],
+      'U91',
+      'price',
+    );
+    expect(rows.map((row) => row.station_id)).toEqual(['vic:a', 'vic:b']);
+  });
+
+  it('uses distance as the tiebreak in price mode when an origin is given', () => {
+    const origin = { lat: -37.8136, lon: 144.9631 };
+    const rows = sortStations(
+      [
+        station({
+          station_id: 'vic:far',
+          name: 'A far',
+          lat: -37.85,
+          lon: 145.05,
+          prices: [price('U91', 180)],
+        }),
+        station({
+          station_id: 'vic:near',
+          name: 'B near',
+          prices: [price('U91', 180)],
+        }),
+      ],
+      'U91',
+      'price',
+      origin,
+    );
+    expect(rows.map((row) => row.station_id)).toEqual(['vic:near', 'vic:far']);
+  });
+});
+
+describe('search normalisation', () => {
+  it('collapses whitespace and ignores case', () => {
+    expect(normaliseSearchText('  Coffs   Harbour ')).toBe('coffs harbour');
+    expect(matchesSearch(station({ suburb: 'Coffs Harbour' }), 'coffs   HARBOUR')).toBe(true);
+  });
 });
 
 describe('data shape helpers', () => {
@@ -226,5 +310,13 @@ describe('data shape helpers', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ postcode: '3000', locality: 'Melbourne', state: 'VIC' });
     expect(findLocality(rows, 'Mel')).toBeNull();
+  });
+
+  it('finds an exact postcode and returns null otherwise', () => {
+    const rows = parsePostcodesCsv(
+      'postcode,locality,state,lat,lon\n3000,Melbourne,VIC,-37.8136,144.9631\n',
+    );
+    expect(findPostcode(rows, '3000')).toMatchObject({ locality: 'Melbourne' });
+    expect(findPostcode(rows, '3001')).toBeNull();
   });
 });

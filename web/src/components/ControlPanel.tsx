@@ -1,0 +1,110 @@
+import { Info, List, X } from 'lucide-react';
+import type { RefObject } from 'react';
+import { cn } from '../lib/utils';
+import { Button } from './Button';
+import { Filters, type FiltersProps } from './Filters';
+
+interface ControlPanelProps {
+  open: boolean;
+  onClose: () => void;
+  listOpen: boolean;
+  onToggleList: () => void;
+  onOpenInfo: () => void;
+  infoButtonRef: RefObject<HTMLButtonElement | null>;
+  filters: FiltersProps;
+  viewDrifted: boolean;
+  onSearchMapArea: () => void;
+  locationError: string | null;
+  mixesBorderSources: boolean;
+}
+
+export function ControlPanel({
+  open,
+  onClose,
+  listOpen,
+  onToggleList,
+  onOpenInfo,
+  infoButtonRef,
+  filters,
+  viewDrifted,
+  onSearchMapArea,
+  locationError,
+  mixesBorderSources,
+}: ControlPanelProps) {
+  return (
+    <>
+      {open ? (
+        <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={onClose} />
+      ) : null}
+
+      <div
+        className={cn(
+          'absolute inset-y-0 left-0 z-50 w-[86vw] max-w-sm -translate-x-full overflow-y-auto transition-transform duration-200 lg:inset-x-auto lg:bottom-auto lg:left-4 lg:top-4 lg:z-40 lg:w-[390px] lg:translate-x-0 lg:overflow-visible',
+          open && 'translate-x-0',
+          listOpen && 'lg:left-[440px]',
+        )}
+      >
+        <div className="min-h-full border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:min-h-0 lg:rounded-xl lg:border">
+          <div className="flex h-10 items-center gap-2 px-2 pt-1">
+            <img src="/logo.svg" alt="" className="h-6 w-6" />
+            <h1 className="min-w-0 flex-1 truncate text-base font-black tracking-tight text-emerald-800">
+              Servosaurus
+            </h1>
+            <Button
+              variant="outline"
+              size="icon"
+              className="hidden h-8 w-8 lg:inline-flex"
+              onClick={onToggleList}
+              title="Toggle station list"
+              aria-label="Toggle station list"
+              aria-expanded={listOpen}
+            >
+              <List className="h-4 w-4" />
+            </Button>
+            <Button
+              ref={infoButtonRef}
+              variant="outline"
+              size="icon"
+              className="hidden h-8 w-8 lg:inline-flex"
+              onClick={onOpenInfo}
+              title="Data attribution and licences"
+              aria-label="Open data attribution and licences"
+            >
+              <Info className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 lg:hidden"
+              onClick={onClose}
+              title="Close"
+              aria-label="Close search and filters"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <Filters {...filters} />
+          {viewDrifted ? (
+            <div className="hidden px-2 pb-2 lg:block">
+              <button
+                type="button"
+                onClick={onSearchMapArea}
+                className="w-full rounded-md bg-emerald-700 px-2 py-1.5 text-xs font-medium text-white hover:bg-emerald-600"
+              >
+                Show stations around here
+              </button>
+            </div>
+          ) : null}
+          {locationError ? (
+            <p className="px-3 pb-2 text-xs text-red-700">{locationError}</p>
+          ) : null}
+          {mixesBorderSources ? (
+            <p className="px-3 pb-2 text-xs text-blue-800">
+              NSW/ACT and VIC sources update at different times.
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}

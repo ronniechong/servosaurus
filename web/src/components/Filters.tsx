@@ -1,11 +1,11 @@
 import { ChevronDown, LocateFixed, X } from 'lucide-react';
 import type { StateCode } from '../data/types';
-import { Button } from './button';
-import { cn } from './utils';
+import { Button } from './Button';
+import { cn } from '../lib/utils';
 
 const radiusOptions = [2, 5, 10, 25];
 
-interface FiltersProps {
+export interface FiltersProps {
   query: string;
   onQueryChange: (value: string) => void;
   onUseLocation: () => void;

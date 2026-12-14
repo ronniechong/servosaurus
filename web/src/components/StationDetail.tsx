@@ -1,8 +1,8 @@
 import { X } from 'lucide-react';
 import type { Station } from '../data/types';
 import { isUnavailable } from '../domain/filter';
-import { Button } from './button';
-import { FlagBadges } from './flagBadges';
+import { Button } from './Button';
+import { FlagBadges } from './FlagBadges';
 
 const dayLabels: Record<string, string> = {
   mon: 'Mon',
