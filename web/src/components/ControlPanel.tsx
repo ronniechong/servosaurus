@@ -45,11 +45,16 @@ export function ControlPanel({
         )}
       >
         <div className="min-h-full border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:min-h-0 lg:rounded-xl lg:border">
-          <div className="flex h-10 items-center gap-2 px-2 pt-1">
+          <div className="flex h-12 items-center gap-2 px-2 pt-1">
             <img src="/logo.svg" alt="" className="h-6 w-6" />
-            <h1 className="min-w-0 flex-1 truncate text-base font-black tracking-tight text-emerald-800">
-              Servosaurus
-            </h1>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-base font-black tracking-tight text-emerald-800">
+                Servosaurus
+              </h1>
+              <p className="truncate text-[11px] font-medium text-slate-500">
+                Making high fuel prices extinct
+              </p>
+            </div>
             <Button
               variant="outline"
               size="icon"
