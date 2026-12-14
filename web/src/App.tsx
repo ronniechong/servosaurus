@@ -13,6 +13,7 @@ import { filterStations } from './domain/filter';
 import { fuelTypesFor } from './domain/fuels';
 import { sortStations, type SortMode } from './domain/sort';
 import { useLocationSearch } from './hooks/useLocationSearch';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import {
   stringSetCodec,
   usePersistedState,
@@ -44,6 +45,7 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const infoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
 
   const stations = useMemo(() => siteData?.stations ?? [], [siteData]);
   const {
@@ -225,23 +227,27 @@ export default function App() {
         </button>
       ) : null}
 
-      {listOpen ? (
-        <StationListOverlay
-          onClose={() => setListOpen(false)}
-          listProps={{
-            stations: sortedStations,
-            totalCount: sortedStations.length,
-            fuelType: activeFuelType,
-            origin: effectiveLocation,
-            favourites,
-            selectedId: selectedStationId,
-            sortMode,
-            onSortModeChange: setSortMode,
-            onSelect: (station: Station) => setSelectedStationId(station.station_id),
-            onToggleFavourite: toggleFavourite,
-          }}
-        />
-      ) : null}
+      <StationListOverlay
+        open={listOpen}
+        onClose={() => setListOpen(false)}
+        listProps={{
+          stations: sortedStations,
+          totalCount: sortedStations.length,
+          fuelType: activeFuelType,
+          origin: effectiveLocation,
+          favourites,
+          selectedId: selectedStationId,
+          sortMode,
+          onSortModeChange: setSortMode,
+          onSelect: (station: Station) => {
+            setSelectedStationId(station.station_id);
+            // The detail card and bottom sheet share the bottom edge on mobile —
+            // close the sheet so the detail has the space.
+            if (!isDesktop) setListOpen(false);
+          },
+          onToggleFavourite: toggleFavourite,
+        }}
+      />
 
       <div
         className={cn(
@@ -252,9 +258,12 @@ export default function App() {
         <FreshnessStrip meta={siteData.meta} />
       </div>
 
-      {selectedStation ? (
-        <StationDetail station={selectedStation} onClose={() => setSelectedStationId(null)} />
-      ) : null}
+      {/* On mobile the detail card and the list sheet occupy the same space; hide the
+          card while the sheet is open. It returns (with the same station) when it closes. */}
+      <StationDetail
+        station={isDesktop || !listOpen ? selectedStation : null}
+        onClose={() => setSelectedStationId(null)}
+      />
 
       <InfoModal
         open={infoOpen}

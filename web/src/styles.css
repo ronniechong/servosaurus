@@ -21,3 +21,66 @@ body {
 .maplibregl-canvas {
   outline: none;
 }
+
+/* The ±1rem offsets cover the panels' inset (e.g. left-4/right-4/bottom-4), so a
+   translated element is fully off-screen rather than leaving a 16 px sliver. */
+@keyframes slide-in-left {
+  from {
+    transform: translateX(calc(-100% - 1rem));
+  }
+}
+@keyframes slide-out-left {
+  to {
+    transform: translateX(calc(-100% - 1rem));
+  }
+}
+@keyframes slide-in-right {
+  from {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+@keyframes slide-out-right {
+  to {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+@keyframes slide-in-up {
+  from {
+    transform: translateY(calc(100% + 1rem));
+  }
+}
+@keyframes slide-out-down {
+  to {
+    transform: translateY(calc(100% + 1rem));
+  }
+}
+
+/* Panels and the detail card slide from the bottom on small screens; on
+   desktop the list drawer slides from the left and the detail card from the right. */
+.panel-enter {
+  animation: slide-in-up 0.25s ease-out;
+}
+.panel-exit {
+  animation: slide-out-down 0.2s ease-in forwards;
+}
+.detail-enter {
+  animation: slide-in-up 0.25s ease-out;
+}
+.detail-exit {
+  animation: slide-out-down 0.2s ease-in forwards;
+}
+
+@media (min-width: 1024px) {
+  .panel-enter {
+    animation: slide-in-left 0.22s ease-out;
+  }
+  .panel-exit {
+    animation: slide-out-left 0.18s ease-in forwards;
+  }
+  .detail-enter {
+    animation: slide-in-right 0.22s ease-out;
+  }
+  .detail-exit {
+    animation: slide-out-right 0.18s ease-in forwards;
+  }
+}

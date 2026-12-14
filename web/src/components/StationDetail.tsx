@@ -1,6 +1,8 @@
 import { X } from 'lucide-react';
+import { useState } from 'react';
 import type { Station } from '../data/types';
 import { isUnavailable } from '../domain/filter';
+import { cn } from '../lib/utils';
 import { Button } from './Button';
 import { FlagBadges } from './FlagBadges';
 
@@ -22,24 +24,42 @@ function formatUpdated(iso: string | null): string {
   }).format(new Date(iso));
 }
 
-export function StationDetail({ station, onClose }: { station: Station; onClose: () => void }) {
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lon}`;
+export function StationDetail({
+  station,
+  onClose,
+}: {
+  station: Station | null;
+  onClose: () => void;
+}) {
+  // `shown` keeps the last station while the exit animation plays, so a null `station`
+  // slides the card out instead of unmounting it mid-frame.
+  const [shown, setShown] = useState<Station | null>(station);
+  if (station && station !== shown) setShown(station);
+  if (!shown) return null;
+
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${shown.lat},${shown.lon}`;
   return (
-    <aside className="absolute bottom-4 left-4 right-4 z-40 max-h-[75vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-2xl lg:bottom-auto lg:left-auto lg:right-4 lg:top-4 lg:w-96">
+    <aside
+      className={cn(
+        'absolute bottom-4 left-4 right-4 z-40 max-h-[75vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-2xl lg:bottom-auto lg:left-auto lg:right-4 lg:top-4 lg:w-96',
+        station ? 'detail-enter' : 'detail-exit',
+        !station && 'pointer-events-none',
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-950">{station.name}</h2>
-          <p className="text-sm text-slate-600">{station.brand ?? 'Unknown brand'}</p>
+          <h2 className="text-lg font-bold text-slate-950">{shown.name}</h2>
+          <p className="text-sm text-slate-600">{shown.brand ?? 'Unknown brand'}</p>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close station detail">
           <X className="h-4 w-4" />
         </Button>
       </div>
-      <p className="mt-2 text-sm text-slate-700">{station.address}</p>
+      <p className="mt-2 text-sm text-slate-700">{shown.address}</p>
 
       <h3 className="mt-4 text-sm font-semibold text-slate-900">Prices</h3>
       <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
-        {[...station.prices]
+        {[...shown.prices]
           .sort((a, b) => a.fuel_type.localeCompare(b.fuel_type))
           .map((price) => (
             <div
@@ -67,12 +87,12 @@ export function StationDetail({ station, onClose }: { station: Station; onClose:
           ))}
       </div>
 
-      {station.extras?.opening_hours ? (
+      {shown.extras?.opening_hours ? (
         <div className="mt-3">
           <h3 className="text-sm font-semibold text-slate-900">Opening hours</h3>
           <dl className="mt-1 grid grid-cols-2 gap-x-3 text-xs text-slate-600">
             {Object.entries(dayLabels).map(([day, label]) => {
-              const hours = station.extras?.opening_hours?.[day];
+              const hours = shown.extras?.opening_hours?.[day];
               if (!hours) return null;
               const value =
                 hours.state === 'open24Hours'
