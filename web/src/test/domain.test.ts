@@ -6,6 +6,7 @@ import { filterStations, isFlagged, isUnavailable, priceForFuel } from '../domai
 import { fuelTypesFor } from '../domain/fuels';
 import { matchesSearch, normaliseSearchText, searchStations } from '../domain/search';
 import { sortStations } from '../domain/sort';
+import { freshnessColour } from '../domain/staleness';
 import { findLocality, findPostcode, parsePostcodesCsv } from '../geo/postcodes';
 import { config } from '../config';
 import fixtureStationsJson from './fixtures/stations.json';
@@ -318,5 +319,47 @@ describe('data shape helpers', () => {
     );
     expect(findPostcode(rows, '3000')).toMatchObject({ locality: 'Melbourne' });
     expect(findPostcode(rows, '3001')).toBeNull();
+  });
+});
+
+describe('freshnessColour', () => {
+  const now = Date.parse('2026-12-15T08:00:00Z');
+  const priced = (
+    updatedAt: string | null,
+    flags: Price['flags'] = [],
+    isAvailable = true,
+  ): Price => ({
+    fuel_type: 'U91',
+    price_cpl: 199.9,
+    price_updated_at: updatedAt,
+    outlier: false,
+    flags,
+    extras: { is_available: isAvailable },
+  });
+
+  it('is green under 24h, amber 24-48h, red beyond', () => {
+    expect(freshnessColour(priced('2026-12-15T01:00:00Z'), now)).toBe('green');
+    expect(freshnessColour(priced('2026-12-14T00:00:00Z'), now)).toBe('amber');
+    expect(freshnessColour(priced('2026-12-12T00:00:00Z'), now)).toBe('red');
+  });
+
+  it('treats future timestamps as fresh', () => {
+    expect(freshnessColour(priced('2026-12-16T00:00:00Z'), now)).toBe('green');
+  });
+
+  it('is red on the stale flag regardless of age', () => {
+    expect(freshnessColour(priced('2026-12-15T07:00:00Z', ['stale']), now)).toBe('red');
+  });
+
+  it('is grey when unavailable, placeholder, or undefined', () => {
+    expect(freshnessColour(priced('2026-12-15T07:00:00Z', [], false), now)).toBe('grey');
+    expect(freshnessColour(priced('2026-12-15T07:00:00Z', ['placeholder']), now)).toBe(
+      'grey',
+    );
+    expect(freshnessColour(undefined, now)).toBe('grey');
+  });
+
+  it('is amber when the timestamp is missing or unparseable', () => {
+    expect(freshnessColour(priced(null), now)).toBe('amber');
   });
 });

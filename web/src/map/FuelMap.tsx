@@ -11,6 +11,8 @@ import type { Station } from '../data/types';
 import { createPriceColourScale, priceColourHex } from '../domain/colour';
 import type { Coordinates } from '../domain/distance';
 import { priceForFuel } from '../domain/filter';
+import { freshnessColour } from '../domain/staleness';
+import { ensurePillImages, pillKey } from './pinImage';
 
 interface FuelMapProps {
   stations: Station[];
@@ -30,11 +32,15 @@ function stationFeatures(
   selectedId: string | null,
 ) {
   const colourScale = createPriceColourScale(visiblePrices);
+  const nowMs = Date.now();
   return {
     type: 'FeatureCollection' as const,
     features: stations.map((station) => {
-      const price = priceForFuel(station, fuelType)?.price_cpl ?? null;
+      const stationPrice = priceForFuel(station, fuelType);
+      const price = stationPrice?.price_cpl ?? null;
       const colour = colourScale(price);
+      const priceLabel = price == null ? '' : price.toFixed(1);
+      const fresh = priceColourHex[freshnessColour(stationPrice, nowMs)];
       return {
         type: 'Feature' as const,
         geometry: {
@@ -45,7 +51,10 @@ function stationFeatures(
           id: station.station_id,
           name: station.name,
           price,
+          priceLabel,
           colour: priceColourHex[colour],
+          fresh,
+          pill: priceLabel ? pillKey(priceLabel, fresh) : '',
           selected: station.station_id === selectedId,
         },
       };
@@ -73,9 +82,8 @@ export function FuelMap({
   const onViewChangeRef = useRef(onViewChange);
   const initialCenterRef = useRef(center);
   const initialZoomRef = useRef(zoom ?? config.defaultZoom);
-  const fadeFrameRef = useRef(0);
 
-  const updateSource = useCallback((fade = false) => {
+  const updateSource = useCallback(() => {
     const map = mapRef.current;
     const source = map?.getSource('stations') as GeoJSONSource | undefined;
     if (!map || !source) return;
@@ -88,28 +96,19 @@ export function FuelMap({
       const price = priceForFuel(station, fuelTypeRef.current)?.price_cpl;
       return price == null ? [] : [price];
     });
-    source.setData(
-      stationFeatures(
-        stationsRef.current,
-        fuelTypeRef.current,
-        visiblePrices,
-        selectedIdRef.current,
-      ),
+    const data = stationFeatures(
+      stationsRef.current,
+      fuelTypeRef.current,
+      visiblePrices,
+      selectedIdRef.current,
     );
-
-    // Pins live on the map canvas, so CSS can't animate them — ramp layer opacity instead.
-    // Only fade on data changes; viewport pans reload the same features and shouldn't blink.
-    if (!fade) return;
-    cancelAnimationFrame(fadeFrameRef.current);
-    const startedAt = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - startedAt) / 350);
-      map.setPaintProperty('station-pins', 'circle-opacity', t);
-      map.setPaintProperty('clusters', 'circle-opacity', 0.82 * t);
-      map.setPaintProperty('cluster-count', 'text-opacity', t);
-      if (t < 1) fadeFrameRef.current = requestAnimationFrame(step);
-    };
-    fadeFrameRef.current = requestAnimationFrame(step);
+    const pills = new Map<string, { key: string; label: string; fresh: string }>();
+    for (const feature of data.features) {
+      const { pill, priceLabel, fresh } = feature.properties;
+      if (pill && !pills.has(pill)) pills.set(pill, { key: pill, label: priceLabel, fresh });
+    }
+    ensurePillImages(map, [...pills.values()]);
+    source.setData(data);
   }, []);
 
   useEffect(() => {
@@ -163,37 +162,37 @@ export function FuelMap({
       });
 
       map.addLayer({
-        id: 'station-pins',
+        id: 'station-halo',
         type: 'circle',
         source: 'stations',
         filter: ['!', ['has', 'point_count']],
-        layout: {
-          'circle-sort-key': ['case', ['boolean', ['get', 'selected'], false], 1, 0],
-        },
         paint: {
-          'circle-color': ['get', 'colour'],
-          'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 9, 7],
-          'circle-stroke-color': [
+          'circle-color': 'rgba(0, 0, 0, 0)',
+          'circle-radius': 19,
+          'circle-stroke-color': '#0f6b4a',
+          'circle-stroke-opacity': [
             'case',
             ['boolean', ['get', 'selected'], false],
-            '#0f172a',
-            '#ffffff',
+            0.9,
+            0,
           ],
-          'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 3, 2],
+          'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 3, 0],
         },
       });
 
-      map.on('click', 'station-pins', (event: MapLayerMouseEvent) => {
-        const feature = event.features?.[0];
-        const stationId = feature?.properties?.id;
-        if (typeof stationId === 'string') onSelectRef.current(stationId);
-      });
-      map.on('mouseenter', 'station-pins', () => {
-        map.getCanvas().style.cursor = 'pointer';
-      });
-      map.on('mouseleave', 'station-pins', () => {
-        map.getCanvas().style.cursor = '';
-      });
+      const addPinInteraction = (layerId: string) => {
+        map.on('click', layerId, (event: MapLayerMouseEvent) => {
+          const feature = event.features?.[0];
+          const stationId = feature?.properties?.id;
+          if (typeof stationId === 'string') onSelectRef.current(stationId);
+        });
+        map.on('mouseenter', layerId, () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
+        });
+      };
       const reportView = () => {
         const viewCenter = map.getCenter();
         onViewChangeRef.current({ lat: viewCenter.lat, lon: viewCenter.lng });
@@ -202,12 +201,82 @@ export function FuelMap({
         updateSource();
         reportView();
       });
-      updateSource(true);
+
+      // The price pill is a canvas-rendered image (white box, shadow, freshness
+      // dot) so padding/rounding are exact — symbol layers can't box text.
+      // Cheapest prices win placement when pills collide.
+      const addPricePills = () => {
+        map.addLayer({
+          id: 'station-price',
+          type: 'symbol',
+          source: 'stations',
+          filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'pill'], '']],
+          layout: {
+            'icon-image': ['get', 'pill'],
+            'symbol-sort-key': ['-', 10000, ['coalesce', ['get', 'price'], 10000]],
+          },
+          paint: {
+            'icon-translate': [0, 24],
+          },
+        });
+        addPinInteraction('station-price');
+      };
+
+      const addSymbolPin = () => {
+        map.addLayer({
+          id: 'station-pin',
+          type: 'symbol',
+          source: 'stations',
+          filter: ['!', ['has', 'point_count']],
+          layout: {
+            'icon-image': 'servosaurus-pin',
+            'icon-size': 1,
+            'icon-allow-overlap': true,
+          },
+        });
+        addPinInteraction('station-pin');
+      };
+
+      // Fallback if the pin image fails to load: keep the old coloured circle
+      // so stations stay visible and selectable.
+      const addCirclePin = () => {
+        map.addLayer({
+          id: 'station-pin',
+          type: 'circle',
+          source: 'stations',
+          filter: ['!', ['has', 'point_count']],
+          paint: {
+            'circle-color': ['get', 'colour'],
+            'circle-radius': 9,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 2,
+          },
+        });
+        addPinInteraction('station-pin');
+      };
+
+      const pinImage = new Image();
+      pinImage.onload = () => {
+        if (mapRef.current !== map) return;
+        if (!map.hasImage('servosaurus-pin')) {
+          map.addImage('servosaurus-pin', pinImage, { pixelRatio: 2 });
+        }
+        addSymbolPin();
+        addPricePills();
+        updateSource();
+      };
+      pinImage.onerror = () => {
+        if (mapRef.current !== map) return;
+        addCirclePin();
+        addPricePills();
+        updateSource();
+      };
+      pinImage.src = `${import.meta.env.BASE_URL}pin.svg`;
+
       reportView();
     });
 
     return () => {
-      cancelAnimationFrame(fadeFrameRef.current);
       markerRef.current?.remove();
       markerRef.current = null;
       map.remove();
@@ -223,7 +292,7 @@ export function FuelMap({
   });
 
   useEffect(() => {
-    updateSource(true);
+    updateSource();
   }, [stations, fuelType, updateSource]);
 
   useEffect(() => {

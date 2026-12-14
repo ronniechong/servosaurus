@@ -10,7 +10,7 @@ files; the browser never calls a fuel API.
 
 | Need | Screen element |
 |---|---|
-| See stations | Map with clustered pins, coloured by price for the chosen fuel |
+| See stations | Map pins (icon + price for the chosen fuel, freshness dot); clusters beyond |
 | Cheapest nearby | List sorted by price (or distance) for the chosen fuel |
 | Filter | Fuel type (one at a time), brand (multi-select), state |
 | Search | Name, brand, suburb, postcode (client-side) |
