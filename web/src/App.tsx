@@ -26,6 +26,23 @@ interface ActiveLocation extends Coordinates {
 const preferredFuelOrder = ['U91', 'E10', 'P95', 'P98', 'DL', 'PDL', 'LPG'];
 const defaultLocation: ActiveLocation = { ...config.defaultCenter, label: 'Melbourne' };
 
+// Timezone gives a rough region without a geolocation prompt; only zones that resolve to an
+// in-scope city are mapped, everything else keeps the Melbourne default. Australia/Canberra
+// is a legacy alias for Australia/Sydney still emitted by some systems; zones that
+// canonicalize it report Sydney instead, which is the ACT fallback anyway.
+const sydneyAnchor: ActiveLocation = { lat: -33.8688, lon: 151.2093, label: 'Sydney' };
+const timezoneAnchors: Record<string, ActiveLocation> = {
+  'Australia/Canberra': { lat: -35.2809, lon: 149.13, label: 'Canberra' },
+  'Australia/Melbourne': defaultLocation,
+  'Australia/Sydney': sydneyAnchor,
+  'Australia/Broken_Hill': sydneyAnchor,
+  'Australia/Lord_Howe': sydneyAnchor,
+};
+
+function detectedAnchor(): ActiveLocation | null {
+  return timezoneAnchors[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? null;
+}
+
 function readStringStorage(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -223,8 +240,9 @@ export default function App() {
     };
   }, [query, stations, geocoder, selectedStates, locationQuery]);
 
+  const detectedLocation = useMemo(() => detectedAnchor(), []);
   const effectiveQuery = sameLocationQuery(query, locationQuery) ? '' : query;
-  const effectiveLocation = activeLocation ?? defaultLocation;
+  const effectiveLocation = activeLocation ?? detectedLocation ?? defaultLocation;
   const filteredStations = useMemo(() => {
     const criteria = {
       fuelType: activeFuelType,
@@ -490,6 +508,7 @@ export default function App() {
             onUseLocation={useMyLocation}
             onClearLocation={clearLocation}
             locationLabel={activeLocation?.label ?? null}
+            defaultLocationLabel={(detectedLocation ?? defaultLocation).label}
             fuelType={activeFuelType}
             fuelTypes={fuelTypes.length ? fuelTypes : [config.defaultFuelType]}
             onFuelTypeChange={setFuelType}

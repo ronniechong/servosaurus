@@ -130,6 +130,7 @@ web/src/
 2. **Postcodes:** bundle a slimmed postcode/locality CSV in `web/` at build time (no
    pipeline change).
 3. **Pin colour scope:** relative to stations in view.
-4. **Default view:** last-used fuel + location from `localStorage`, else **U91 over
-   Melbourne**, with a "use my location" prompt.
+4. **Default view:** last-used fuel + location from `localStorage`, else a
+   timezone-inferred anchor (Sydney family → Sydney, `Australia/Canberra` → Canberra)
+   falling back to **U91 over Melbourne**, with a "use my location" prompt.
 5. **Flagged prices:** shown with badges; a toggle hides them (off by default).

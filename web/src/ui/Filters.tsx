@@ -11,6 +11,7 @@ interface FiltersProps {
   onUseLocation: () => void;
   onClearLocation: () => void;
   locationLabel: string | null;
+  defaultLocationLabel: string;
   fuelType: string;
   fuelTypes: string[];
   onFuelTypeChange: (value: string) => void;
@@ -31,6 +32,7 @@ export function Filters({
   onUseLocation,
   onClearLocation,
   locationLabel,
+  defaultLocationLabel,
   fuelType,
   fuelTypes,
   onFuelTypeChange,
@@ -76,7 +78,7 @@ export function Filters({
           </button>
         </div>
       ) : (
-        <p className="text-xs text-slate-500">Defaulting to U91 over Melbourne.</p>
+        <p className="text-xs text-slate-500">Defaulting to U91 over {defaultLocationLabel}.</p>
       )}
 
       <div className="flex flex-col items-stretch gap-2 text-sm text-slate-700 lg:flex-row lg:flex-wrap lg:items-center">
