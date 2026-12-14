@@ -133,7 +133,7 @@ Every unmapped value is listed in `meta.json` `unmapped_brands`. Never fails the
 | Source | Station `extras` | Price `extras` |
 |---|---|---|
 | fuelcheck | `{}` | `{}` |
-| servosaver | `phone`, `opening_hours` (source object or null), `brand_type` (`major`/`independent`) | `is_available` |
+| servosaver | `opening_hours` (source object or null), `brand_type` (`major`/`independent`) | `is_available` |
 
 No back-filling: a field a source never provides is absent, not null-padded.
 
@@ -170,7 +170,7 @@ work/site/meta/<source>.json          # this source's meta block (§6)
   "stations": [
     {"station_id": "vic:…", "name": "…", "brand": "…", "address": "…",
      "suburb": "…", "postcode": "…", "lat": -37.1, "lon": 146.0,
-     "extras": {"phone": "…", "opening_hours": null, "brand_type": "independent"},
+     "extras": {"opening_hours": null, "brand_type": "independent"},
      "prices": [{"fuel_type": "U91", "price_cpl": 218.9,
                  "price_updated_at": "…Z", "outlier": false, "flags": [],
                  "extras": {"is_available": true}}]}

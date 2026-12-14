@@ -48,7 +48,7 @@ a left drawer on desktop, or a bottom sheet on mobile. Each variant has a close 
 Tapping a pin or list row opens the station detail (desktop popup, mobile sheet — D4).
 
 Station detail: name, brand, address, every fuel price with its "updated" time and badges,
-phone and opening hours (VIC only, shown only when present), directions link
+opening hours (VIC only, shown only when present), directions link
 (`https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` — a link, not an embed).
 
 ## 3. Price display rules

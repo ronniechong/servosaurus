@@ -173,7 +173,7 @@ SELECT assert_true((SELECT count(*) FROM latest_prices WHERE file_state = 'vic'
 SELECT assert_true((SELECT count(*) FROM latest_prices WHERE file_state = 'vic' AND pr->>'$.price_cpl' IS NULL) = 227,
     'vic.json 227 unavailable rows');
 SELECT assert_true((SELECT count(*) FROM latest_stations WHERE file_state = 'vic'
-    AND json_keys(st->'$.extras') <> ['phone', 'opening_hours', 'brand_type']) = 0, 'vic.json station extras keys');
+    AND json_keys(st->'$.extras') <> ['opening_hours', 'brand_type']) = 0, 'vic.json station extras keys');
 
 -- Every station from stations.parquet lands in its state's file; every price row lands too
 SELECT assert_true((SELECT count(*) FROM latest_stations WHERE file_state = 'act') > 0, 'act.json has stations');

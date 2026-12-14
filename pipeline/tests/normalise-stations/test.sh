@@ -74,7 +74,7 @@ done
 check_eq "fetched_at from fetch.json" "2026-12-06 18:54:00,2026-12-06 18:54:00" \
   "$(q "SELECT (SELECT DISTINCT fetched_at FROM '$FC') || ',' || (SELECT DISTINCT fetched_at FROM '$SS')")"
 check_eq "fuelcheck extras are {}" 0 "$(q "SELECT count(*) FROM '$FC' WHERE extras::VARCHAR <> '{}'")"
-check_eq "servosaver extras keys" "[brand_type, opening_hours, phone]" \
+check_eq "servosaver extras keys" "[brand_type, opening_hours]" \
   "$(q "SELECT DISTINCT list_sort(json_keys(extras)) FROM '$SS'")"
 check_eq "servosaver brand_type values" "independent,major" \
   "$(q "SELECT string_agg(DISTINCT extras->>'brand_type', ',' ORDER BY extras->>'brand_type') FROM '$SS'")"

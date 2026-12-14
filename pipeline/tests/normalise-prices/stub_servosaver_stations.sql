@@ -17,14 +17,13 @@ COPY (
         s.location.longitude AS lon,
         (SELECT fetched_at FROM read_json('work/raw/servosaver/fetch.json', columns = {fetched_at: 'VARCHAR'}))::TIMESTAMPTZ AT TIME ZONE 'UTC' AS fetched_at,
         json_object(
-            'phone', s.contactPhone,
             'opening_hours', s.openingHours,
             'brand_type', split_part(b.note, ';', 1)
         ) AS extras
     FROM (
         SELECT unnest(fuelPriceDetails).fuelStation AS s
         FROM read_json('work/raw/servosaver/prices.json', columns = {
-            fuelPriceDetails: 'STRUCT(fuelStation STRUCT(id VARCHAR, name VARCHAR, address VARCHAR, brandId VARCHAR, contactPhone VARCHAR, location STRUCT(latitude DOUBLE, longitude DOUBLE), openingHours JSON))[]'
+            fuelPriceDetails: 'STRUCT(fuelStation STRUCT(id VARCHAR, name VARCHAR, address VARCHAR, brandId VARCHAR, location STRUCT(latitude DOUBLE, longitude DOUBLE), openingHours JSON))[]'
         })
     )
     LEFT JOIN (

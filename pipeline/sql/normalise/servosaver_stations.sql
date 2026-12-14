@@ -31,14 +31,13 @@ SELECT
     trim(s.name)         AS name,
     trim(s.address)      AS address,
     trim(s.brandId)      AS brand_id,
-    s.contactPhone       AS phone,
     s.openingHours       AS opening_hours,
     s.location.latitude::DOUBLE  AS lat,
     s.location.longitude::DOUBLE AS lon
 FROM (
     SELECT unnest(fuelPriceDetails).fuelStation AS s
     FROM read_json('work/raw/servosaver/prices.json',
-                   columns = {fuelPriceDetails: 'STRUCT(fuelStation STRUCT(id VARCHAR, name VARCHAR, address VARCHAR, brandId VARCHAR, contactPhone VARCHAR, openingHours JSON, location STRUCT(latitude DOUBLE, longitude DOUBLE)))[]'},
+                   columns = {fuelPriceDetails: 'STRUCT(fuelStation STRUCT(id VARCHAR, name VARCHAR, address VARCHAR, brandId VARCHAR, openingHours JSON, location STRUCT(latitude DOUBLE, longitude DOUBLE)))[]'},
                    maximum_object_size = 268435456)
 );
 
@@ -59,7 +58,6 @@ SELECT
     r.lon,
     (SELECT fetched_at FROM run) AS fetched_at,
     json_object(
-        'phone', r.phone,
         'opening_hours', r.opening_hours,
         'brand_type', b.type
     ) AS extras

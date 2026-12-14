@@ -67,7 +67,6 @@ export function StationDetail({ station, onClose }: { station: Station; onClose:
           ))}
       </div>
 
-      {station.extras?.phone ? <p className="mt-3 text-sm">Phone: {station.extras.phone}</p> : null}
       {station.extras?.opening_hours ? (
         <div className="mt-3">
           <h3 className="text-sm font-semibold text-slate-900">Opening hours</h3>

@@ -9,7 +9,6 @@ export interface OpeningHoursDay {
 }
 
 export interface StationExtras {
-  phone?: string;
   opening_hours?: Record<string, OpeningHoursDay> | null;
   brand_type?: string;
 }
