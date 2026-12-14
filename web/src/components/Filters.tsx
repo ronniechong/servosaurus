@@ -1,5 +1,6 @@
 import { ChevronDown, LocateFixed, X } from 'lucide-react';
 import type { StateCode } from '../data/types';
+import { trackEvent } from '../lib/analytics';
 import { Button } from './Button';
 import { cn } from '../lib/utils';
 
@@ -63,6 +64,7 @@ export function Filters({
           className="h-8 w-8"
           onClick={onUseLocation}
           title="Use my location"
+          data-goatcounter-click="cta-locate"
         >
           <LocateFixed className="h-4 w-4" />
         </Button>
@@ -74,6 +76,7 @@ export function Filters({
             type="button"
             onClick={onClearLocation}
             aria-label="Clear location"
+            data-goatcounter-click="cta-clear-location"
             className="rounded p-0.5 hover:bg-emerald-50"
           >
             <X className="h-3.5 w-3.5" />
@@ -94,7 +97,10 @@ export function Filters({
           <span className="relative">
             <select
               value={fuelType}
-              onChange={(event) => onFuelTypeChange(event.target.value)}
+              onChange={(event) => {
+                onFuelTypeChange(event.target.value);
+                trackEvent('cta-fuel', 'Fuel type changed', `fuel=${event.target.value}`);
+              }}
               className="h-8 appearance-none rounded-md border border-slate-300 bg-white pl-2 pr-8"
             >
               {fuelTypes.map((fuel) => (
@@ -110,7 +116,10 @@ export function Filters({
         <div className="flex items-center justify-between gap-2 lg:justify-start">
           Brand
           <details className="relative">
-            <summary className="flex h-8 cursor-pointer list-none items-center rounded-md border border-slate-300 bg-white px-2">
+            <summary
+              className="flex h-8 cursor-pointer list-none items-center rounded-md border border-slate-300 bg-white px-2"
+              data-goatcounter-click="cta-brand-picker"
+            >
               {selectedBrands.length ? `${selectedBrands.length} selected` : 'All'}
             </summary>
             <div
@@ -143,6 +152,8 @@ export function Filters({
                 key={state}
                 type="button"
                 onClick={() => onToggleState(state)}
+                data-goatcounter-click="cta-state"
+                data-goatcounter-query={`state=${state}&on=${!states.includes(state)}`}
                 className={cn(
                   'h-8 px-2 font-medium',
                   states.includes(state) ? 'bg-emerald-700 text-white' : 'bg-white text-slate-600',
@@ -159,7 +170,10 @@ export function Filters({
           <span className="relative">
             <select
               value={radiusKm}
-              onChange={(event) => onRadiusChange(Number(event.target.value))}
+              onChange={(event) => {
+                onRadiusChange(Number(event.target.value));
+                trackEvent('cta-radius', 'Radius changed', `km=${event.target.value}`);
+              }}
               className="h-8 appearance-none rounded-md border border-slate-300 bg-white pl-2 pr-8"
             >
               {radiusOptions.map((radius) => (
@@ -178,7 +192,10 @@ export function Filters({
             <input
               type="checkbox"
               checked={hideFlagged}
-              onChange={(event) => onHideFlaggedChange(event.target.checked)}
+              onChange={(event) => {
+                onHideFlaggedChange(event.target.checked);
+                trackEvent('cta-flagged', 'Hide flagged toggled', `hide=${event.target.checked}`);
+              }}
               className="peer sr-only"
             />
             <span className="h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-emerald-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-600" />

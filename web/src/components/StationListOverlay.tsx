@@ -19,6 +19,7 @@ function OverlayHeader({ onClose }: { onClose: () => void }) {
         size="icon"
         onClick={onClose}
         aria-label="Close station list"
+        data-goatcounter-click="cta-list-close"
       >
         <X className="h-4 w-4" />
       </Button>

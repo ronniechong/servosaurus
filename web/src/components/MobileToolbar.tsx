@@ -26,6 +26,7 @@ export function MobileToolbar({
         title="Search and filters"
         aria-label="Open search and filters"
         aria-expanded={panelOpen}
+        data-goatcounter-click="cta-menu"
       >
         <Menu className="h-5 w-5" />
       </Button>
@@ -37,6 +38,8 @@ export function MobileToolbar({
         title="Toggle station list"
         aria-label="Toggle station list"
         aria-expanded={listOpen}
+        data-goatcounter-click="cta-list"
+        data-goatcounter-query={`open=${!listOpen}`}
       >
         <List className="h-5 w-5" />
       </Button>
@@ -47,6 +50,7 @@ export function MobileToolbar({
         onClick={onOpenInfo}
         title="Data attribution and licences"
         aria-label="Open data attribution and licences"
+        data-goatcounter-click="cta-info"
       >
         <Info className="h-5 w-5" />
       </Button>

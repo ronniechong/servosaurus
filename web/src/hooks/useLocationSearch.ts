@@ -6,6 +6,7 @@ import type { SortMode } from '../domain/sort';
 import { createGeocoder } from '../geo/geocoder';
 import { findLocality, findPostcode, loadPostcodeRows } from '../geo/postcodes';
 import { jsonCodec, usePersistedState } from './usePersistedState';
+import { trackEvent } from '../lib/analytics';
 import { sameLocationQuery, type ActiveLocation } from '../lib/location';
 
 interface UseLocationSearchOptions {
@@ -71,10 +72,22 @@ export function useLocationSearch({
             setLocationQuery(trimmed);
             if (!locationAlreadyActive) onSortChange('distance');
             setLocationError(null);
+            trackEvent(
+              'cta-location-search',
+              'Location search',
+              `type=locality&query=${encodeURIComponent(trimmed)}`,
+            );
             return;
           }
 
-          if (searchStations(stations, trimmed).length > 0) return;
+          if (searchStations(stations, trimmed).length > 0) {
+            trackEvent(
+              'cta-location-search',
+              'Location search',
+              `type=station&query=${encodeURIComponent(trimmed)}`,
+            );
+            return;
+          }
           const result = await geocoder.geocode(trimmed, controller.signal);
           if (version !== searchVersionRef.current) return;
           if (result) {
@@ -82,10 +95,26 @@ export function useLocationSearch({
             setLocationQuery(trimmed);
             if (!locationAlreadyActive) onSortChange('distance');
             setLocationError(null);
+            trackEvent(
+              'cta-location-search',
+              'Location search',
+              `type=geocode&query=${encodeURIComponent(trimmed)}`,
+            );
+          } else {
+            trackEvent(
+              'cta-location-search',
+              'Location search',
+              `type=none&query=${encodeURIComponent(trimmed)}`,
+            );
           }
         } catch (error) {
           if (!controller.signal.aborted && version === searchVersionRef.current) {
             setLocationError(error instanceof Error ? error.message : 'Location search failed');
+            trackEvent(
+              'cta-location-error',
+              'Location search failed',
+              `type=geocode&query=${encodeURIComponent(trimmed)}`,
+            );
           }
         }
       })();
@@ -139,8 +168,12 @@ export function useLocationSearch({
         setLocationQuery(null);
         setQuery('');
         onSortChange('distance');
+        trackEvent('cta-location-search', 'Location search', 'type=gps');
       },
-      () => setLocationError('Could not get your location'),
+      () => {
+        setLocationError('Could not get your location');
+        trackEvent('cta-location-error', 'Location search failed', 'type=gps');
+      },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }

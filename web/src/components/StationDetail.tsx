@@ -51,7 +51,13 @@ export function StationDetail({
           <h2 className="text-lg font-bold text-slate-950">{shown.name}</h2>
           <p className="text-sm text-slate-600">{shown.brand ?? 'Unknown brand'}</p>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close station detail">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label="Close station detail"
+          data-goatcounter-click="cta-detail-close"
+        >
           <X className="h-4 w-4" />
         </Button>
       </div>
@@ -113,6 +119,8 @@ export function StationDetail({
         href={directionsUrl}
         target="_blank"
         rel="noreferrer"
+        data-goatcounter-click="cta-directions"
+        data-goatcounter-query={`station=${encodeURIComponent(shown.station_id)}`}
         className="mt-4 inline-flex rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-600"
       >
         Directions

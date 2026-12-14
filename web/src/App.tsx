@@ -20,6 +20,7 @@ import {
   usePersistedValue,
 } from './hooks/usePersistedState';
 import { useSiteData } from './hooks/useSiteData';
+import { trackEvent } from './lib/analytics';
 import { defaultLocation, detectedAnchor } from './lib/location';
 import { readStringStorage } from './lib/storage';
 import { FuelMap } from './map/FuelMap';
@@ -116,21 +117,34 @@ export default function App() {
     filteredStations.some((station) => station.state === 'VIC') &&
     filteredStations.some((station) => station.state === 'NSW' || station.state === 'ACT');
 
+  function selectStation(stationId: string, source: 'map' | 'list') {
+    setSelectedStationId(stationId);
+    trackEvent(
+      'cta-station-select',
+      'Station selected',
+      `station=${encodeURIComponent(stationId)}&source=${source}`,
+    );
+  }
+
   function toggleFavourite(stationId: string) {
+    const on = !favourites.has(stationId);
     setFavourites((current) => {
       const next = new Set(current);
       if (next.has(stationId)) next.delete(stationId);
       else next.add(stationId);
       return next;
     });
+    trackEvent('cta-favourite', 'Favourite toggled', `station=${encodeURIComponent(stationId)}&on=${on}`);
   }
 
   function toggleBrand(brand: string) {
+    const on = !selectedBrands.includes(brand);
     setSelectedBrands((current) =>
       current.includes(brand)
         ? current.filter((candidate) => candidate !== brand)
         : [...current, brand],
     );
+    trackEvent('cta-brand', 'Brand toggled', `brand=${encodeURIComponent(brand)}&on=${on}`);
   }
 
   function toggleState(state: StateCode) {
@@ -172,7 +186,7 @@ export default function App() {
         zoom={activeLocation ? 12 : config.defaultZoom}
         selectedId={selectedStationId}
         userLocation={activeLocation}
-        onSelect={setSelectedStationId}
+        onSelect={(stationId) => selectStation(stationId, 'map')}
         onViewChange={setMapCenter}
       />
 
@@ -221,6 +235,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => mapCenter && searchMapArea(mapCenter)}
+          data-goatcounter-click="cta-map-area"
           className="fixed bottom-14 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white shadow-lg lg:hidden"
         >
           Show stations around here
@@ -238,9 +253,12 @@ export default function App() {
           favourites,
           selectedId: selectedStationId,
           sortMode,
-          onSortModeChange: setSortMode,
+          onSortModeChange: (mode: SortMode) => {
+            setSortMode(mode);
+            trackEvent('cta-sort', 'Sort changed', `mode=${mode}`);
+          },
           onSelect: (station: Station) => {
-            setSelectedStationId(station.station_id);
+            selectStation(station.station_id, 'list');
             // The detail card and bottom sheet share the bottom edge on mobile —
             // close the sheet so the detail has the space.
             if (!isDesktop) setListOpen(false);

@@ -64,6 +64,8 @@ export function ControlPanel({
               title="Toggle station list"
               aria-label="Toggle station list"
               aria-expanded={listOpen}
+              data-goatcounter-click="cta-list"
+              data-goatcounter-query={`open=${!listOpen}`}
             >
               <List className="h-4 w-4" />
             </Button>
@@ -75,6 +77,7 @@ export function ControlPanel({
               onClick={onOpenInfo}
               title="Data attribution and licences"
               aria-label="Open data attribution and licences"
+              data-goatcounter-click="cta-info"
             >
               <Info className="h-4 w-4" />
             </Button>
@@ -85,6 +88,7 @@ export function ControlPanel({
               onClick={onClose}
               title="Close"
               aria-label="Close search and filters"
+              data-goatcounter-click="cta-panel-close"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -96,6 +100,8 @@ export function ControlPanel({
               size="sm"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
+              data-goatcounter-click="cta-filters"
+              data-goatcounter-query={`open=${!filtersOpen}`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Filters
@@ -107,6 +113,7 @@ export function ControlPanel({
               <button
                 type="button"
                 onClick={onSearchMapArea}
+                data-goatcounter-click="cta-map-area"
                 className="flex-1 rounded-md bg-emerald-700 px-2 py-1.5 text-xs font-medium text-white hover:bg-emerald-600"
               >
                 Show stations around here

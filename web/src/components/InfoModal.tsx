@@ -75,7 +75,13 @@ export function InfoModal({ open, onClose, returnFocusRef }: InfoModalProps) {
           <h2 id="attribution-title" className="text-lg font-bold text-slate-950">
             Data attribution and licences
           </h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close attribution">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label="Close attribution"
+            data-goatcounter-click="cta-info-close"
+          >
             <X className="h-4 w-4" />
           </Button>
         </div>

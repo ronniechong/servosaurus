@@ -105,14 +105,20 @@ Stack: Vite 7, React, TypeScript, Tailwind v4, shadcn/ui, MapLibre GL JS;
 pnpm 10, Node 22, Vitest, ESLint 9, Prettier 3. Basemap: OpenFreeMap (style URL in config).
 Geocoder: Photon behind a `Geocoder` interface, 300 ms debounce, ≥ 3 chars, AU only;
 Geoapify as config-only fallback.
+Analytics: GoatCounter (cookieless, no PII). Pageviews are automatic; CTAs are tracked as
+events via `data-goatcounter-click`/`data-goatcounter-query` attributes and `trackEvent()`
+in `lib/analytics.ts`, with metadata as `?key=value` on the event path. Localhost is not
+counted.
 
 ```
 web/src/
-  data/      load + types for meta, stations, latest (one module per file shape)
-  domain/    filter, search, distance, sort, colour — pure functions, unit-tested
-  map/       MapLibre wrapper, clustering, pins
-  ui/        list, filters, detail, freshness strip, footer
-  geo/       Geocoder interface, Photon impl, postcode lookup
+  components/ list, filters, detail, modal, toolbar (PascalCase)
+  data/       load + types for meta, stations, latest (one module per file shape)
+  domain/     filter, search, distance, sort, colour, fuels — pure functions, unit-tested
+  geo/        Geocoder interface, Photon impl, postcode lookup
+  hooks/      useSiteData, usePersistedState, useLocationSearch, useMediaQuery
+  lib/        analytics, location, storage, utils
+  map/        MapLibre wrapper, clustering, pins
 ```
 
 ## 7. Local review flow (before any Pages deploy)
