@@ -1,9 +1,9 @@
-import { Info, List, X } from 'lucide-react';
+import { Info, List, Menu, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { config } from './config';
 import { loadSiteData, type SiteData } from './data/load';
 import type { StateCode, Station } from './data/types';
-import type { Coordinates } from './domain/distance';
+import { distanceKm, type Coordinates } from './domain/distance';
 import { filterStations } from './domain/filter';
 import { searchStations } from './domain/search';
 import { sortStations, type SortMode } from './domain/sort';
@@ -11,6 +11,7 @@ import { createGeocoder } from './geo/geocoder';
 import { findLocality, findPostcode, loadPostcodeRows } from './geo/postcodes';
 import { FuelMap } from './map/FuelMap';
 import { Button } from './ui/button';
+import { ColourLegend } from './ui/ColourLegend';
 import { Filters } from './ui/Filters';
 import { Footer } from './ui/Footer';
 import { FreshnessStrip } from './ui/FreshnessStrip';
@@ -94,7 +95,9 @@ export default function App() {
     () => new Set(readJsonStorage<string[]>('servosaurus.favourites') ?? []),
   );
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
+  const [mapCenter, setMapCenter] = useState<Coordinates | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const searchVersionRef = useRef(0);
@@ -234,6 +237,7 @@ export default function App() {
       ...criteria,
       origin: effectiveLocation,
       radiusKm,
+      favouriteIds: favourites,
     });
     return nearby;
   }, [
@@ -245,6 +249,7 @@ export default function App() {
     hideFlagged,
     effectiveLocation,
     radiusKm,
+    favourites,
   ]);
 
   const sortedStations = useMemo(
@@ -261,6 +266,9 @@ export default function App() {
   );
 
   const center = effectiveLocation;
+  const viewDrifted =
+    mapCenter !== null &&
+    distanceKm(mapCenter, effectiveLocation) > Math.max(0.5, radiusKm * 0.2);
   const selectedStation =
     stations.find((station) => station.station_id === selectedStationId) ?? null;
   const mixesBorderSources =
@@ -285,6 +293,13 @@ export default function App() {
     setLocationQuery(null);
     setQuery('');
     setSortMode('price');
+  }
+
+  function searchMapArea() {
+    if (!mapCenter) return;
+    setActiveLocation({ lat: mapCenter.lat, lon: mapCenter.lon, label: 'this map area' });
+    setLocationQuery(null);
+    setSortMode('distance');
   }
 
   function useMyLocation() {
@@ -378,15 +393,59 @@ export default function App() {
         zoom={activeLocation ? 12 : config.defaultZoom}
         userLocation={activeLocation}
         onSelect={setSelectedStationId}
+        onViewChange={setMapCenter}
       />
+
+      <div className="absolute left-3 top-3 z-40 flex gap-2 lg:hidden">
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-10 w-10 bg-white/95 shadow-lg backdrop-blur"
+          onClick={() => setPanelOpen(true)}
+          title="Search and filters"
+          aria-label="Open search and filters"
+          aria-expanded={panelOpen}
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-10 w-10 bg-white/95 shadow-lg backdrop-blur"
+          onClick={() => setListOpen((open) => !open)}
+          title="Toggle station list"
+          aria-label="Toggle station list"
+          aria-expanded={listOpen}
+        >
+          <List className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-10 w-10 bg-white/95 shadow-lg backdrop-blur"
+          onClick={() => setInfoOpen(true)}
+          title="Data attribution and licences"
+          aria-label="Open data attribution and licences"
+        >
+          <Info className="h-5 w-5" />
+        </Button>
+      </div>
+
+      {panelOpen ? (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden"
+          onClick={() => setPanelOpen(false)}
+        />
+      ) : null}
 
       <div
         className={cn(
-          'absolute inset-x-0 top-0 z-40 lg:inset-x-auto lg:left-4 lg:top-4 lg:w-[390px]',
+          'absolute inset-y-0 left-0 z-50 w-[86vw] max-w-sm -translate-x-full overflow-y-auto transition-transform duration-200 lg:inset-x-auto lg:bottom-auto lg:left-4 lg:top-4 lg:z-40 lg:w-[390px] lg:translate-x-0 lg:overflow-visible',
+          panelOpen && 'translate-x-0',
           listOpen && 'lg:left-[440px]',
         )}
       >
-        <div className="border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:rounded-xl lg:border">
+        <div className="min-h-full border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:min-h-0 lg:rounded-xl lg:border">
           <div className="flex h-10 items-center gap-2 px-2 pt-1">
             <img src="/logo.svg" alt="" className="h-6 w-6" />
             <h1 className="min-w-0 flex-1 truncate text-base font-black tracking-tight text-emerald-800">
@@ -395,7 +454,7 @@ export default function App() {
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              className="hidden h-8 w-8 lg:inline-flex"
               onClick={() => setListOpen((open) => !open)}
               title="Toggle station list"
               aria-label="Toggle station list"
@@ -407,12 +466,22 @@ export default function App() {
               ref={infoButtonRef}
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              className="hidden h-8 w-8 lg:inline-flex"
               onClick={() => setInfoOpen(true)}
               title="Data attribution and licences"
               aria-label="Open data attribution and licences"
             >
               <Info className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 lg:hidden"
+              onClick={() => setPanelOpen(false)}
+              title="Close"
+              aria-label="Close search and filters"
+            >
+              <X className="h-4 w-4" />
             </Button>
           </div>
           <Filters
@@ -434,6 +503,17 @@ export default function App() {
             hideFlagged={hideFlagged}
             onHideFlaggedChange={setHideFlagged}
           />
+          {viewDrifted ? (
+            <div className="hidden px-2 pb-2 lg:block">
+              <button
+                type="button"
+                onClick={searchMapArea}
+                className="w-full rounded-md bg-emerald-700 px-2 py-1.5 text-xs font-medium text-white hover:bg-emerald-600"
+              >
+                Show stations around here
+              </button>
+            </div>
+          ) : null}
           {locationError ? <p className="px-3 pb-2 text-xs text-red-700">{locationError}</p> : null}
           {mixesBorderSources ? (
             <p className="px-3 pb-2 text-xs text-blue-800">
@@ -442,6 +522,16 @@ export default function App() {
           ) : null}
         </div>
       </div>
+
+      {viewDrifted ? (
+        <button
+          type="button"
+          onClick={searchMapArea}
+          className="fixed bottom-14 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white shadow-lg lg:hidden"
+        >
+          Show stations around here
+        </button>
+      ) : null}
 
       {listOpen ? (
         <>
@@ -517,6 +607,7 @@ export default function App() {
                 <X className="h-4 w-4" />
               </Button>
             </div>
+            <ColourLegend />
             <Footer />
           </div>
         </div>

@@ -19,6 +19,7 @@ interface FuelMapProps {
   zoom?: number;
   userLocation: Coordinates | null;
   onSelect: (stationId: string) => void;
+  onViewChange: (center: Coordinates) => void;
 }
 
 function stationFeatures(stations: Station[], fuelType: string, visiblePrices: number[]) {
@@ -52,6 +53,7 @@ export function FuelMap({
   zoom,
   userLocation,
   onSelect,
+  onViewChange,
 }: FuelMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MaplibreMap | null>(null);
@@ -59,10 +61,12 @@ export function FuelMap({
   const stationsRef = useRef(stations);
   const fuelTypeRef = useRef(fuelType);
   const onSelectRef = useRef(onSelect);
+  const onViewChangeRef = useRef(onViewChange);
   const initialCenterRef = useRef(center);
   const initialZoomRef = useRef(zoom ?? config.defaultZoom);
+  const fadeFrameRef = useRef(0);
 
-  const updateSource = useCallback(() => {
+  const updateSource = useCallback((fade = false) => {
     const map = mapRef.current;
     const source = map?.getSource('stations') as GeoJSONSource | undefined;
     if (!map || !source) return;
@@ -76,6 +80,20 @@ export function FuelMap({
       return price == null ? [] : [price];
     });
     source.setData(stationFeatures(stationsRef.current, fuelTypeRef.current, visiblePrices));
+
+    // Pins live on the map canvas, so CSS can't animate them — ramp layer opacity instead.
+    // Only fade on data changes; viewport pans reload the same features and shouldn't blink.
+    if (!fade) return;
+    cancelAnimationFrame(fadeFrameRef.current);
+    const startedAt = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startedAt) / 350);
+      map.setPaintProperty('station-pins', 'circle-opacity', t);
+      map.setPaintProperty('clusters', 'circle-opacity', 0.82 * t);
+      map.setPaintProperty('cluster-count', 'text-opacity', t);
+      if (t < 1) fadeFrameRef.current = requestAnimationFrame(step);
+    };
+    fadeFrameRef.current = requestAnimationFrame(step);
   }, []);
 
   useEffect(() => {
@@ -152,11 +170,20 @@ export function FuelMap({
       map.on('mouseleave', 'station-pins', () => {
         map.getCanvas().style.cursor = '';
       });
-      map.on('moveend', updateSource);
-      updateSource();
+      const reportView = () => {
+        const viewCenter = map.getCenter();
+        onViewChangeRef.current({ lat: viewCenter.lat, lon: viewCenter.lng });
+      };
+      map.on('moveend', () => {
+        updateSource();
+        reportView();
+      });
+      updateSource(true);
+      reportView();
     });
 
     return () => {
+      cancelAnimationFrame(fadeFrameRef.current);
       markerRef.current?.remove();
       markerRef.current = null;
       map.remove();
@@ -168,8 +195,9 @@ export function FuelMap({
     stationsRef.current = stations;
     fuelTypeRef.current = fuelType;
     onSelectRef.current = onSelect;
-    updateSource();
-  }, [stations, fuelType, onSelect, updateSource]);
+    onViewChangeRef.current = onViewChange;
+    updateSource(true);
+  }, [stations, fuelType, onSelect, onViewChange, updateSource]);
 
   useEffect(() => {
     mapRef.current?.flyTo({

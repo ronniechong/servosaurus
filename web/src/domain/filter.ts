@@ -10,6 +10,7 @@ export interface FilterCriteria {
   hideFlagged?: boolean;
   origin?: Coordinates | null;
   radiusKm?: number | null;
+  favouriteIds?: ReadonlySet<string>;
 }
 
 export function priceForFuel(station: Station, fuelType: string): Price | undefined {
@@ -39,6 +40,7 @@ export function filterStations(stations: Station[], criteria: FilterCriteria): S
 
     if (criteria.origin && criteria.radiusKm != null) {
       if (distanceKm(criteria.origin, station) <= criteria.radiusKm) return true;
+      if (criteria.favouriteIds?.has(station.station_id)) return true;
       return normaliseSearchText(station.name) === normaliseSearchText(criteria.query ?? '');
     }
     return true;

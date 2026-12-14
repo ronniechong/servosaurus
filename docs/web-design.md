@@ -15,7 +15,8 @@ files; the browser never calls a fuel API.
 | Filter | Fuel type (one at a time), brand (multi-select), state |
 | Search | Name, brand, suburb, postcode (client-side) |
 | Near me | GPS, postcode/suburb, street address; radius 2 / 5 / 10 / 25 km |
-| Favourites | Star a station; stored in `localStorage` |
+| Map area search | "Show stations around here" re-anchors the radius to the current view |
+| Favourites | Star a station; stored in `localStorage`; bypass the radius and group on top of the list |
 | Trust | "Prices as at" per state, VIC ≥24 h note, per-price quality badges, attribution modal |
 
 ## 2. Layout
@@ -24,10 +25,11 @@ The map fills the whole viewport on desktop and mobile. Panning is constrained t
 with the initial view centred on Melbourne. The map's own tile/OpenStreetMap attribution
 control remains visible.
 
-A compact floating panel sits over the map at the top-left on desktop and full-width at the
-top on mobile. It contains the logo placeholder, title, search, fuel/brand/state/radius/sort
-filters and the locate button. Filters compress into a horizontally scrollable row on narrow
-screens.
+A compact floating panel sits over the map at the top-left on desktop. On mobile it is a
+slide-in drawer, opened from a floating toggle button (which sits beside list and info
+buttons); it contains the logo, title, search, fuel/brand/state/radius/sort filters and the
+locate button. When the map view drifts from the search anchor, "Show stations around here"
+appears as a floating pill at the bottom of the screen on mobile, inside the panel on desktop.
 
 The station list is hidden by default. A list button in the floating panel toggles it:
 a left drawer on desktop, or a bottom sheet on mobile. Each variant has a close button.

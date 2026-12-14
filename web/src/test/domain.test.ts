@@ -162,6 +162,27 @@ describe('filter', () => {
     });
     expect(rows.map((row) => row.station_id)).toEqual(['vic:cheap', 'vic:unavailable']);
   });
+
+  it('keeps favourites outside the radius but respects other filters', () => {
+    const rows = filterStations(stations, {
+      fuelType: 'U91',
+      origin: config.defaultCenter,
+      radiusKm: 5,
+      favouriteIds: new Set(['nsw:far']),
+    });
+    expect(rows.map((row) => row.station_id)).toEqual([
+      'vic:cheap',
+      'nsw:far',
+      'vic:unavailable',
+    ]);
+    expect(
+      filterStations(stations, {
+        fuelType: 'U91',
+        brands: ['BP'],
+        favouriteIds: new Set(['nsw:far']),
+      }).map((row) => row.station_id),
+    ).toEqual(['vic:mid']);
+  });
 });
 
 describe('sort', () => {
