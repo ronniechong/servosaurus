@@ -16,32 +16,35 @@ files; the browser never calls a fuel API.
 | Search | Name, brand, suburb, postcode (client-side) |
 | Near me | GPS, postcode/suburb, street address; radius 2 / 5 / 10 / 25 km |
 | Favourites | Star a station; stored in `localStorage` |
-| Trust | "Prices as at" per state, VIC ≥24 h note, per-price quality badges, attribution footer |
+| Trust | "Prices as at" per state, VIC ≥24 h note, per-price quality badges, attribution modal |
 
 ## 2. Layout
 
-Desktop (≥ 1024 px): list panel left, map right.
+The map fills the whole viewport on desktop and mobile. Panning is constrained to Australia,
+with the initial view centred on Melbourne. The map's own tile/OpenStreetMap attribution
+control remains visible.
+
+A compact floating panel sits over the map at the top-left on desktop and full-width at the
+top on mobile. It contains the logo placeholder, title, search, fuel/brand/state/radius/sort
+filters and the locate button. Filters compress into a horizontally scrollable row on narrow
+screens.
+
+The station list is hidden by default. A list button in the floating panel toggles it:
+a left drawer on desktop, or a bottom sheet on mobile. Each variant has a close button.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Servosaurus   [ Search name / suburb / postcode / address      ] (◎) │
-│ Fuel [U91 ▾]  Brand [All ▾]  State [NSW ACT VIC]  Radius [5 km ▾] ★  │
-├──────────────────────────┬───────────────────────────────────────────┤
-│ 128 stations · cheapest  │                                           │
-│ ┌──────────────────────┐ │              MAP                          │
-│ │ 189.9  Ampol Foo  ★  │ │      (clusters, coloured pins)            │
-│ │ 1.2 km · 2 h ago     │ │                                           │
-│ ├──────────────────────┤ │                                           │
-│ │ 192.9  BP Bar     ☆  │ │                                           │
-│ │ 2.0 km · stale ⚠     │ │                                           │
-│ └──────────────────────┘ │                                           │
-├──────────────────────────┴───────────────────────────────────────────┤
-│ NSW/ACT prices as at 7:12 pm · VIC as at 10:11 pm yesterday (≥24 h)  │
-│ Attribution · licence · not affiliated with any government           │
+│ ╭────────────────────────────╮                                       │
+│ │ S Servosaurus          ☰ ⓘ │                                       │
+│ │ [ Search ... ] (◎)         │                                       │
+│ │ Fuel U91 · Brand · Radius  │              MAP                      │
+│ ╰────────────────────────────╯      (clusters, coloured pins)        │
+│                                                                      │
+│ (optional list drawer)                                               │
+│ NSW/ACT as at … · VIC as at …                             attribution│
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Mobile: full-screen map with a bottom sheet (collapsed = 3 cheapest, drag up = full list).
 Tapping a pin or list row opens the station detail (desktop popup, mobile sheet — D4).
 
 Station detail: name, brand, address, every fuel price with its "updated" time and badges,
@@ -75,9 +78,11 @@ phone and opening hours (VIC only, shown only when present), directions link
   prices as at …".
 - Border areas: when the visible list mixes NSW/ACT and VIC, a one-line note says the
   two sources update at different times.
-- Footer: the exact VIC wording, FuelCheck (Transport for NSW) credit, postcode database
-  credit, map/geocoder credits, data licence, and a no-endorsement line. Sources not on
-  screen are still credited (one footer for the whole site).
+- The per-state freshness text is a small always-visible chip over the map.
+- Attribution, licence and no-endorsement copy lives in a modal opened by an info button in
+  the floating panel. It contains the exact VIC wording, FuelCheck (Transport for NSW)
+  credit, postcode database credit, map/geocoder credits, data licence, and a
+  no-endorsement line. Sources not on screen are still credited.
 
 ## 5. Data loading
 
