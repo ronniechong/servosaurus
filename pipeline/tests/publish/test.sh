@@ -96,7 +96,7 @@ dir=$(new_run); synth_fuelcheck "$dir" 3
 (cd "$dir" && PUBLISH_NOW=2026-12-08T01:05:00Z "$publish" fuelcheck >/dev/null)
 check "first publish creates data branch" test -n "$(remote_sha)"
 check "first publish: exactly one commit" test "$(commit_count)" -eq 1
-for f in latest/nsw.json latest/act.json stations/fuelcheck.geojson meta/fuelcheck.json stations.geojson meta.json; do
+for f in latest/nsw.json latest/act.json stations/fuelcheck.geojson meta/fuelcheck.json stations.geojson meta.json NOTICE; do
   check "first publish writes $f" has_file "$f"
 done
 check "latest/nsw.json copied byte-for-byte" cmp -s <(show latest/nsw.json) "$dir/work/site/latest/nsw.json"
@@ -111,6 +111,8 @@ check "meta flag_counts keys in contract order" test "$(show meta/fuelcheck.json
 check "meta key order matches contract" test "$(show meta/fuelcheck.json | jq -c 'keys_unsorted')" \
   = '["last_attempt_at","last_success_at","status","calls_this_run","calls_month_to_date","calls_month_estimate","station_count","price_rows","excluded_ev_rows","outlier_rows","flag_counts","unmapped_brands"]'
 check "meta.json has generated_at + fuelcheck" test "$(show meta.json | jq -c '[.generated_at, (.sources | keys)]')" = '["2026-12-08T01:05:00Z",["fuelcheck"]]'
+check "meta.json licences has fuelcheck CC BY-SA" test "$(show meta.json | jq -c '.licences.fuelcheck.licence')" = '"CC BY-SA"'
+check "meta.json licences keyed by published sources only" test "$(show meta.json | jq -c '.licences | keys')" = '["fuelcheck"]'
 check "stations.geojson has fuelcheck features" test "$(show stations.geojson | jq '.features | length')" -eq 3
 fc_nsw_before=$(show latest/nsw.json)
 fc_geo_before=$(show stations/fuelcheck.geojson)
@@ -128,6 +130,7 @@ check "fuelcheck meta untouched" test "$(show meta/fuelcheck.json)" = "$fc_meta_
 check "stations.geojson merges both sources, sorted by id" test "$(show stations.geojson | jq -c '[.features | length, (map(.properties.id) == (map(.properties.id) | sort)), (map(.properties.state) | unique)]')" = '[5,true,["NSW","VIC"]]'
 check "meta.json has both sources" test "$(show meta.json | jq -c '[.generated_at, (.sources | keys)]')" = '["2026-12-08T23:02:00Z",["fuelcheck","servosaver"]]'
 check "meta.json sources match meta/*.json" test "$(show meta.json | jq -c '.sources.fuelcheck')" = "$(echo "$fc_meta_before" | jq -c .)"
+check "meta.json licences has both sources" test "$(show meta.json | jq -c '[.licences.fuelcheck.licence, .licences.servosaver.licence]')" = '["CC BY-SA","CC BY 4.0"]'
 
 # --- same-month carry-over (fuelcheck again, 2 calls, no ACT this run)
 vic_before=$(show latest/vic.json)

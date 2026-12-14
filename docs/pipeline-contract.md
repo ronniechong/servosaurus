@@ -222,6 +222,11 @@ Publish writes `work/site/meta/<source>.json` itself, from `fetch.json`,
 branch and resets on a new UTC month; `calls_month_estimate` = month-to-date ÷ elapsed
 days × days in month.
 
+Top-level `meta.json` also carries a `licences` block keyed by each published source
+(`licence`, `attribution`, `terms`), and publish writes a `NOTICE` file at the branch
+root naming both source licences, the derived-dataset licence (CC BY-SA 4.0) and the
+modification note — share-alike obligations travel with the data itself, not just the site.
+
 ## 7. Daily snapshot (`pipeline/sql/snapshot/`)
 
 Reads the `data` branch `latest/*.json` (same files the site uses) and writes

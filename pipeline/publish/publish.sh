@@ -138,13 +138,43 @@ cp "$tmp/meta.json" "$tree_dir/meta/$source_name.json"
 jq -c -s '{type: "FeatureCollection", features: (map(.features) | add | sort_by(.properties.id))}' \
   "$tree_dir"/stations/*.geojson > "$tree_dir/stations.geojson"
 
-# 4. meta.json from every source's meta block.
+# 4. meta.json from every source's meta block, with the licence each source's data carries.
+declare -A licence_for=(
+  [fuelcheck]='{"licence":"CC BY-SA","attribution":"FuelCheck (NSW Fair Trading), modified","terms":"https://opendata.transport.nsw.gov.au/dataset/fuelcheck"}'
+  [servosaver]='{"licence":"CC BY 4.0","attribution":"© State of Victoria accessed via the Victorian Government Service Victoria Platform","terms":"https://service.vic.gov.au/find-services/transport-and-driving/servo-saver/help-centre/servo-saver-public-api/terms-and-acceptable-use-policy"}'
+)
+for f in "$tree_dir"/meta/*.json; do
+  s=$(basename "$f" .json)
+  jq -n --arg k "$s" --argjson v "${licence_for[$s]:-null}" '{($k): $v}'
+done | jq -s 'add' > "$tmp/licences.json"
+
 for f in "$tree_dir"/meta/*.json; do
   jq --arg k "$(basename "$f" .json)" '{($k): .}' "$f"
-done | jq -s --arg now "$now" '{generated_at: $now, sources: (add | to_entries | sort_by(.key) | from_entries)}' \
+done | jq -s --arg now "$now" --slurpfile licences "$tmp/licences.json" \
+  '{generated_at: $now, licences: $licences[0], sources: (add | to_entries | sort_by(.key) | from_entries)}' \
   > "$tree_dir/meta.json"
 
-# 5. One orphan commit, force-pushed (lease guards against a concurrent writer).
+# 5. NOTICE travels with the data — share-alike licences require it on the dataset itself.
+cat > "$tree_dir/NOTICE" <<'EOF'
+Servosaurus published fuel price data
+=====================================
+
+Derived from public fuel-price APIs and modified (fuel codes normalised, fields
+filtered, per-price quality flags computed).
+
+NSW/ACT (FuelCheck): © NSW Fair Trading. Licensed Creative Commons Attribution
+Share-Alike; this derived dataset is licensed CC BY-SA 4.0.
+https://opendata.transport.nsw.gov.au/dataset/fuelcheck
+
+VIC (Servo Saver): © State of Victoria accessed via the Victorian Government
+Service Victoria Platform. Licensed CC BY 4.0, subject to the Service Victoria
+API Terms and Acceptable Use Policy.
+https://service.vic.gov.au/find-services/transport-and-driving/servo-saver/help-centre/servo-saver-public-api/terms-and-acceptable-use-policy
+
+Not affiliated with or endorsed by any government.
+EOF
+
+# 6. One orphan commit, force-pushed (lease guards against a concurrent writer).
 git_dir=$(git rev-parse --absolute-git-dir)
 tree=$(cd "$tree_dir" && export GIT_INDEX_FILE=$tmp/index \
   && git --git-dir="$git_dir" --work-tree=. add -A . \
