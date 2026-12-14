@@ -1,5 +1,5 @@
-import { Info, List, X } from 'lucide-react';
-import type { RefObject } from 'react';
+import { ChevronDown, Info, List, SlidersHorizontal, X } from 'lucide-react';
+import { useState, type RefObject } from 'react';
 import { cn } from '../lib/utils';
 import { Button } from './Button';
 import { Filters, type FiltersProps } from './Filters';
@@ -11,7 +11,7 @@ interface ControlPanelProps {
   onToggleList: () => void;
   onOpenInfo: () => void;
   infoButtonRef: RefObject<HTMLButtonElement | null>;
-  filters: FiltersProps;
+  filters: Omit<FiltersProps, 'filtersOpen'>;
   viewDrifted: boolean;
   onSearchMapArea: () => void;
   locationError: string | null;
@@ -31,6 +31,7 @@ export function ControlPanel({
   locationError,
   mixesBorderSources,
 }: ControlPanelProps) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   return (
     <>
       {open ? (
@@ -88,18 +89,30 @@ export function ControlPanel({
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <Filters {...filters} />
-          {viewDrifted ? (
-            <div className="hidden px-2 pb-2 lg:block">
+          <Filters {...filters} filtersOpen={filtersOpen} />
+          <div className="hidden items-center gap-2 px-2 pb-2 lg:flex">
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filters
+              <ChevronDown
+                className={cn('h-3.5 w-3.5 transition-transform', filtersOpen && 'rotate-180')}
+              />
+            </Button>
+            {viewDrifted ? (
               <button
                 type="button"
                 onClick={onSearchMapArea}
-                className="w-full rounded-md bg-emerald-700 px-2 py-1.5 text-xs font-medium text-white hover:bg-emerald-600"
+                className="flex-1 rounded-md bg-emerald-700 px-2 py-1.5 text-xs font-medium text-white hover:bg-emerald-600"
               >
                 Show stations around here
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           {locationError ? (
             <p className="px-3 pb-2 text-xs text-red-700">{locationError}</p>
           ) : null}

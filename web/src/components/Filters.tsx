@@ -24,6 +24,7 @@ export interface FiltersProps {
   onRadiusChange: (radius: number) => void;
   hideFlagged: boolean;
   onHideFlaggedChange: (hide: boolean) => void;
+  filtersOpen: boolean;
 }
 
 export function Filters({
@@ -45,6 +46,7 @@ export function Filters({
   onRadiusChange,
   hideFlagged,
   onHideFlaggedChange,
+  filtersOpen,
 }: FiltersProps) {
   return (
     <div className="space-y-2 p-2">
@@ -81,7 +83,12 @@ export function Filters({
         <p className="text-xs text-slate-500">Defaulting to U91 over {defaultLocationLabel}.</p>
       )}
 
-      <div className="flex flex-col items-stretch gap-2 text-sm text-slate-700 lg:flex-row lg:flex-wrap lg:items-center">
+      <div
+        className={cn(
+          'mt-2 flex flex-col items-stretch gap-2 text-sm text-slate-700 lg:flex-row lg:flex-wrap lg:items-center',
+          !filtersOpen && 'lg:hidden',
+        )}
+      >
         <label className="flex items-center justify-between gap-2 lg:justify-start">
           Fuel
           <span className="relative">
