@@ -17,12 +17,18 @@ interface FuelMapProps {
   fuelType: string;
   center: Coordinates;
   zoom?: number;
+  selectedId: string | null;
   userLocation: Coordinates | null;
   onSelect: (stationId: string) => void;
   onViewChange: (center: Coordinates) => void;
 }
 
-function stationFeatures(stations: Station[], fuelType: string, visiblePrices: number[]) {
+function stationFeatures(
+  stations: Station[],
+  fuelType: string,
+  visiblePrices: number[],
+  selectedId: string | null,
+) {
   const colourScale = createPriceColourScale(visiblePrices);
   return {
     type: 'FeatureCollection' as const,
@@ -40,6 +46,7 @@ function stationFeatures(stations: Station[], fuelType: string, visiblePrices: n
           name: station.name,
           price,
           colour: priceColourHex[colour],
+          selected: station.station_id === selectedId,
         },
       };
     }),
@@ -51,6 +58,7 @@ export function FuelMap({
   fuelType,
   center,
   zoom,
+  selectedId,
   userLocation,
   onSelect,
   onViewChange,
@@ -60,6 +68,7 @@ export function FuelMap({
   const markerRef = useRef<Marker | null>(null);
   const stationsRef = useRef(stations);
   const fuelTypeRef = useRef(fuelType);
+  const selectedIdRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
   const onViewChangeRef = useRef(onViewChange);
   const initialCenterRef = useRef(center);
@@ -79,7 +88,14 @@ export function FuelMap({
       const price = priceForFuel(station, fuelTypeRef.current)?.price_cpl;
       return price == null ? [] : [price];
     });
-    source.setData(stationFeatures(stationsRef.current, fuelTypeRef.current, visiblePrices));
+    source.setData(
+      stationFeatures(
+        stationsRef.current,
+        fuelTypeRef.current,
+        visiblePrices,
+        selectedIdRef.current,
+      ),
+    );
 
     // Pins live on the map canvas, so CSS can't animate them — ramp layer opacity instead.
     // Only fade on data changes; viewport pans reload the same features and shouldn't blink.
@@ -114,7 +130,7 @@ export function FuelMap({
     map.on('load', () => {
       map.addSource('stations', {
         type: 'geojson',
-        data: stationFeatures([], fuelTypeRef.current, []),
+        data: stationFeatures([], fuelTypeRef.current, [], null),
         cluster: true,
         clusterMaxZoom: 13,
         clusterRadius: 48,
@@ -151,11 +167,19 @@ export function FuelMap({
         type: 'circle',
         source: 'stations',
         filter: ['!', ['has', 'point_count']],
+        layout: {
+          'circle-sort-key': ['case', ['boolean', ['get', 'selected'], false], 1, 0],
+        },
         paint: {
           'circle-color': ['get', 'colour'],
-          'circle-radius': 7,
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 2,
+          'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 9, 7],
+          'circle-stroke-color': [
+            'case',
+            ['boolean', ['get', 'selected'], false],
+            '#0f172a',
+            '#ffffff',
+          ],
+          'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 3, 2],
         },
       });
 
@@ -198,6 +222,11 @@ export function FuelMap({
     onViewChangeRef.current = onViewChange;
     updateSource(true);
   }, [stations, fuelType, onSelect, onViewChange, updateSource]);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+    updateSource();
+  }, [selectedId, updateSource]);
 
   useEffect(() => {
     mapRef.current?.flyTo({

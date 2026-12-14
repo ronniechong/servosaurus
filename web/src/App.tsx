@@ -409,6 +409,7 @@ export default function App() {
         fuelType={activeFuelType}
         center={center}
         zoom={activeLocation ? 12 : config.defaultZoom}
+        selectedId={selectedStationId}
         userLocation={activeLocation}
         onSelect={setSelectedStationId}
         onViewChange={setMapCenter}
