@@ -220,8 +220,11 @@ export function FuelMap({
     fuelTypeRef.current = fuelType;
     onSelectRef.current = onSelect;
     onViewChangeRef.current = onViewChange;
+  });
+
+  useEffect(() => {
     updateSource(true);
-  }, [stations, fuelType, onSelect, onViewChange, updateSource]);
+  }, [stations, fuelType, updateSource]);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
