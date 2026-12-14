@@ -51,9 +51,15 @@ export function Filters({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Search name / suburb / postcode / address"
-          className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+          className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
         />
-        <Button variant="outline" size="icon" onClick={onUseLocation} title="Use my location">
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8"
+          onClick={onUseLocation}
+          title="Use my location"
+        >
           <LocateFixed className="h-4 w-4" />
         </Button>
       </div>
@@ -73,7 +79,7 @@ export function Filters({
         <p className="text-xs text-slate-500">Defaulting to U91 over Melbourne.</p>
       )}
 
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 text-sm lg:flex-wrap lg:overflow-visible lg:pb-0">
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 text-sm text-slate-700 lg:flex-wrap lg:overflow-visible lg:pb-0">
         <label className="flex items-center gap-1">
           Fuel
           <select
@@ -90,7 +96,7 @@ export function Filters({
         </label>
 
         <details className="relative">
-          <summary className="h-8 cursor-pointer list-none rounded-md border border-slate-300 bg-white px-2 py-1.5">
+          <summary className="flex h-8 cursor-pointer list-none items-center rounded-md border border-slate-300 bg-white px-2">
             Brand {selectedBrands.length ? `(${selectedBrands.length})` : 'All'}
           </summary>
           <div className="absolute z-30 mt-1 max-h-64 w-52 overflow-auto rounded-md border border-slate-200 bg-white p-2 shadow-lg">
@@ -117,7 +123,7 @@ export function Filters({
               type="button"
               onClick={() => onToggleState(state)}
               className={cn(
-                'px-2 py-1.5 text-xs font-semibold',
+                'h-8 px-2 font-medium',
                 states.includes(state) ? 'bg-emerald-700 text-white' : 'bg-white text-slate-600',
               )}
             >
@@ -141,7 +147,7 @@ export function Filters({
           </select>
         </label>
 
-        <label className="flex items-center gap-1 text-xs">
+        <label className="flex items-center gap-1">
           <input
             type="checkbox"
             checked={hideFlagged}

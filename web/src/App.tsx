@@ -387,14 +387,15 @@ export default function App() {
         )}
       >
         <div className="border-b border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:rounded-xl lg:border">
-          <div className="flex h-11 items-center gap-2 px-2">
-            <img src="/logo.svg" alt="" className="h-7 w-7 rounded-lg" />
-            <h1 className="min-w-0 flex-1 truncate text-lg font-black tracking-tight text-emerald-800">
+          <div className="flex h-10 items-center gap-2 px-2 pt-1">
+            <img src="/logo.svg" alt="" className="h-6 w-6" />
+            <h1 className="min-w-0 flex-1 truncate text-base font-black tracking-tight text-emerald-800">
               Servosaurus
             </h1>
             <Button
               variant="outline"
               size="icon"
+              className="h-8 w-8"
               onClick={() => setListOpen((open) => !open)}
               title="Toggle station list"
               aria-label="Toggle station list"
@@ -406,6 +407,7 @@ export default function App() {
               ref={infoButtonRef}
               variant="outline"
               size="icon"
+              className="h-8 w-8"
               onClick={() => setInfoOpen(true)}
               title="Data attribution and licences"
               aria-label="Open data attribution and licences"
