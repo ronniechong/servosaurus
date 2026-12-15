@@ -43,6 +43,7 @@ function stationFeatures(
       const colour = colourScale(price);
       const priceLabel = price == null ? '' : price.toFixed(1);
       const fresh = priceColourHex[freshnessColour(stationPrice, nowMs)];
+      const logo = logoForBrand(station.brand ?? '');
       return {
         type: 'Feature' as const,
         geometry: {
@@ -56,8 +57,8 @@ function stationFeatures(
           priceLabel,
           colour: priceColourHex[colour],
           fresh,
-          pill: priceLabel ? pillKey(priceLabel, fresh) : '',
-          logo: logoForBrand(station.brand ?? ''),
+          pill: priceLabel ? pillKey(priceLabel, fresh, logo) : '',
+          logo,
           selected: station.station_id === selectedId,
         },
       };
@@ -85,7 +86,7 @@ export function FuelMap({
   const onViewChangeRef = useRef(onViewChange);
   const initialCenterRef = useRef(center);
   const initialZoomRef = useRef(zoom ?? config.defaultZoom);
-  const brandImagesRef = useRef<Set<string>>(new Set());
+  const brandImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const updateSource = useCallback(() => {
     const map = mapRef.current;
@@ -110,10 +111,20 @@ export function FuelMap({
         return brandImagesRef.current.has(id) ? id : '';
       },
     );
-    const pills = new Map<string, { key: string; label: string; fresh: string }>();
+    const pills = new Map<
+      string,
+      { key: string; label: string; fresh: string; logo?: HTMLImageElement }
+    >();
     for (const feature of data.features) {
-      const { pill, priceLabel, fresh } = feature.properties;
-      if (pill && !pills.has(pill)) pills.set(pill, { key: pill, label: priceLabel, fresh });
+      const { pill, priceLabel, fresh, logo } = feature.properties;
+      if (pill && !pills.has(pill)) {
+        pills.set(pill, {
+          key: pill,
+          label: priceLabel,
+          fresh,
+          logo: logo ? brandImagesRef.current.get(logo) : undefined,
+        });
+      }
     }
     ensurePillImages(map, [...pills.values()]);
     source.setData(data);
@@ -188,44 +199,21 @@ export function FuelMap({
         },
       });
 
-      // Small brand chip on the pin's top-right corner; only stations whose
-      // canonical brand maps to a vendored logo carry a non-empty `logo`.
-      const addBrandLayer = () => {
-        map.addLayer({
-          id: 'station-brand',
-          type: 'symbol',
-          source: 'stations',
-          filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'logo'], '']],
-          layout: {
-            'icon-image': ['get', 'logo'],
-            'icon-size': 0.55,
-            'icon-allow-overlap': true,
-          },
-          paint: {
-            'icon-translate': [18, -18],
-          },
-        });
-        addPinInteraction('station-brand');
-      };
-
+      // Brand chips are drawn into the price pill's canvas, so the images are
+      // only needed as bitmaps — not registered with map.addImage. Once they
+      // settle, updateSource re-keys pills to include the logo.
       const loadBrandImages = () => {
         let settled = 0;
         const done = () => {
           if (mapRef.current !== map) return;
-          if (++settled === BRAND_LOGO_FILES.length) {
-            addBrandLayer();
-            updateSource();
-          }
+          if (++settled === BRAND_LOGO_FILES.length) updateSource();
         };
         for (const file of BRAND_LOGO_FILES) {
           const id = brandLogoImageId(file);
           const image = new Image();
           image.onload = () => {
             if (mapRef.current !== map) return;
-            if (!map.hasImage(id)) {
-              map.addImage(id, image, { pixelRatio: 2 });
-            }
-            brandImagesRef.current.add(id);
+            brandImagesRef.current.set(id, image);
             done();
           };
           image.onerror = done;

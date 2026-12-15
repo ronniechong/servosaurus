@@ -47,8 +47,13 @@ export function brandLogoImageId(file: string): string {
   return `brand-${file.replace(/\.svg$/, '')}`;
 }
 
+// Logo file for a station's canonical brand, or '' when unmapped.
+export function brandLogoFileFor(brand: string): string {
+  return canonicalToLogo.get(brand) ?? '';
+}
+
 // Map image id for a station's canonical brand, or '' when unmapped.
 export function brandImageIdFor(brand: string): string {
-  const file = canonicalToLogo.get(brand);
+  const file = brandLogoFileFor(brand);
   return file ? brandLogoImageId(file) : '';
 }

@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { Station } from '../data/types';
 import { isUnavailable } from '../domain/filter';
+import { brandLogoFileFor } from '../lib/brandLogos';
 import { cn } from '../lib/utils';
 import { Button } from './Button';
 import { FlagBadges } from './FlagBadges';
@@ -38,6 +39,7 @@ export function StationDetail({
   if (!shown) return null;
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${shown.lat},${shown.lon}`;
+  const logoFile = brandLogoFileFor(shown.brand ?? '');
   return (
     <aside
       className={cn(
@@ -47,9 +49,18 @@ export function StationDetail({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-slate-950">{shown.name}</h2>
-          <p className="text-sm text-slate-600">{shown.brand ?? 'Unknown brand'}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          {logoFile && (
+            <img
+              src={`${import.meta.env.BASE_URL}brands/${logoFile}`}
+              alt=""
+              className="mt-0.5 h-9 w-9 shrink-0"
+            />
+          )}
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-950">{shown.name}</h2>
+            <p className="text-sm text-slate-600">{shown.brand ?? 'Unknown brand'}</p>
+          </div>
         </div>
         <Button
           variant="ghost"

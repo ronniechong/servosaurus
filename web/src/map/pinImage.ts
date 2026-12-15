@@ -7,17 +7,20 @@ const DOT_RADIUS = 5;
 const DOT_GAP = 8;
 const BOX_HEIGHT = 32;
 const BOX_RADIUS = 8;
+const LOGO_SIZE = 26;
+const LOGO_GAP = 6;
 
-export function pillKey(priceLabel: string, freshHex: string): string {
-  return `pill|${priceLabel}|${freshHex}`;
+export function pillKey(priceLabel: string, freshHex: string, logoId = ''): string {
+  return `pill|${priceLabel}|${freshHex}|${logoId}`;
 }
 
-function drawPill(priceLabel: string, freshHex: string): ImageData {
+function drawPill(priceLabel: string, freshHex: string, logo?: HTMLImageElement): ImageData {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   ctx.font = FONT;
   const textWidth = ctx.measureText(priceLabel).width;
-  canvas.width = Math.ceil(PAD_X * 2 + textWidth + DOT_GAP + DOT_RADIUS * 2);
+  const logoWidth = logo ? LOGO_SIZE + LOGO_GAP : 0;
+  canvas.width = Math.ceil(PAD_X * 2 + logoWidth + textWidth + DOT_GAP + DOT_RADIUS * 2);
   canvas.height = BOX_HEIGHT;
 
   const ctx2 = canvas.getContext('2d')!;
@@ -31,14 +34,18 @@ function drawPill(priceLabel: string, freshHex: string): ImageData {
   ctx2.fill();
   ctx2.shadowColor = 'transparent';
 
+  if (logo) {
+    ctx2.drawImage(logo, PAD_X, (BOX_HEIGHT - 2 - LOGO_SIZE) / 2, LOGO_SIZE, LOGO_SIZE);
+  }
+
   ctx2.fillStyle = '#111827';
   ctx2.textBaseline = 'middle';
-  ctx2.fillText(priceLabel, PAD_X, BOX_HEIGHT / 2 - 1);
+  ctx2.fillText(priceLabel, PAD_X + logoWidth, BOX_HEIGHT / 2 - 1);
 
   ctx2.fillStyle = freshHex;
   ctx2.beginPath();
   ctx2.arc(
-    PAD_X + textWidth + DOT_GAP + DOT_RADIUS,
+    PAD_X + logoWidth + textWidth + DOT_GAP + DOT_RADIUS,
     BOX_HEIGHT / 2 - 1,
     DOT_RADIUS,
     0,
@@ -51,10 +58,10 @@ function drawPill(priceLabel: string, freshHex: string): ImageData {
 
 export function ensurePillImages(
   map: MaplibreMap,
-  pills: ReadonlyArray<{ key: string; label: string; fresh: string }>,
+  pills: ReadonlyArray<{ key: string; label: string; fresh: string; logo?: HTMLImageElement }>,
 ): void {
   for (const pill of pills) {
     if (map.hasImage(pill.key)) continue;
-    map.addImage(pill.key, drawPill(pill.label, pill.fresh), { pixelRatio: 2 });
+    map.addImage(pill.key, drawPill(pill.label, pill.fresh, pill.logo), { pixelRatio: 2 });
   }
 }
