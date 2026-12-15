@@ -82,3 +82,25 @@ jobs:
           [[ $private == true ]] || { echo "::error::$HF_DATASET is missing or not private (private=$private)"; exit 1; }
           hf upload "$HF_DATASET" "work/snapshot/$SNAPSHOT_PATH" "$SNAPSHOT_PATH" \
             --repo-type dataset --private --commit-message "snapshot: $SNAPSHOT_PATH"
+
+  # healthchecks.io ping — silence or /fail is what alerts; no-op until the
+  # HC_PING_DAILY_SNAPSHOT secret (full ping URL) is set.
+  notify:
+    if: always()
+    needs: [snapshot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping healthchecks
+        env:
+          HC_PING: ${{ secrets.HC_PING_DAILY_SNAPSHOT }}
+          R1: ${{ needs.snapshot.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HC_PING:-}" ]; then
+            echo "HC_PING secret not set — nothing to ping"
+            exit 0
+          fi
+          suffix=""
+          [ "$R1" = success ] || suffix="/fail"
+          curl -fsS -m 10 --retry 2 "$HC_PING$suffix" || echo "::warning::healthchecks ping failed"
