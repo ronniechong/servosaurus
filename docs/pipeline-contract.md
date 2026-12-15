@@ -239,12 +239,14 @@ re-running on identical input produces identical rows (no duplicates). Uploaded 
 
 | Workflow | Cron | Calls |
 |---|---|---|
-| `ingest-nsw` | `0 20,1,7 * * *` (7am / 12pm / 6pm Sydney) — the 01:00 run passes `--with-reference` | 2 per run, 3 on the reference run |
+| `ingest-nsw` | `0 20,1 * * *` (7am / 12pm Sydney) — the 01:00 run passes `--with-reference`. A third 6pm slot was dropped: GitHub never fired it | 2 per run, 3 on the reference run |
 | `ingest-vic` | `0 23 * * *` (10am Melbourne) | 1 |
 | `refresh-reference` | `30 23 * * *` (VIC reference only) | 3 |
 | `daily-snapshot` | `30 1 * * *` (after the midday NSW run) | 0 |
 
-NSW projection: (2 × 3 + 1) × 31 = **217 calls/month** (< 250 M1 target).
+NSW projection: (2 + 3) × 31 = **155 calls/month** (< 250 M1 target).
+Scheduled runs often start hours late (GitHub queueing); healthchecks.io
+checks alert on a missed day rather than on lateness.
 
 ## 9. Pinned tools
 

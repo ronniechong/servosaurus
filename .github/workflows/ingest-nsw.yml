@@ -1,9 +1,9 @@
 name: ingest-nsw
 
-# Contract §8: 7am / 12pm / 6pm Sydney. The 01:00 UTC run also pulls lovs (reference).
+# Contract §8: 7am / 12pm Sydney. The 01:00 UTC run also pulls lovs (reference).
 on:
   schedule:
-    - cron: "0 20,7 * * *"
+    - cron: "0 20 * * *"
     - cron: "0 1 * * *"
   workflow_dispatch:
     inputs:
