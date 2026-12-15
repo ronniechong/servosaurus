@@ -12,6 +12,7 @@ import { createPriceColourScale, priceColourHex } from '../domain/colour';
 import type { Coordinates } from '../domain/distance';
 import { priceForFuel } from '../domain/filter';
 import { freshnessColour } from '../domain/staleness';
+import { brandImageIdFor, brandLogoImageId, BRAND_LOGO_FILES } from '../lib/brandLogos';
 import { ensurePillImages, pillKey } from './pinImage';
 
 interface FuelMapProps {
@@ -30,6 +31,7 @@ function stationFeatures(
   fuelType: string,
   visiblePrices: number[],
   selectedId: string | null,
+  logoForBrand: (brand: string) => string,
 ) {
   const colourScale = createPriceColourScale(visiblePrices);
   const nowMs = Date.now();
@@ -55,6 +57,7 @@ function stationFeatures(
           colour: priceColourHex[colour],
           fresh,
           pill: priceLabel ? pillKey(priceLabel, fresh) : '',
+          logo: logoForBrand(station.brand ?? ''),
           selected: station.station_id === selectedId,
         },
       };
@@ -82,6 +85,7 @@ export function FuelMap({
   const onViewChangeRef = useRef(onViewChange);
   const initialCenterRef = useRef(center);
   const initialZoomRef = useRef(zoom ?? config.defaultZoom);
+  const brandImagesRef = useRef<Set<string>>(new Set());
 
   const updateSource = useCallback(() => {
     const map = mapRef.current;
@@ -101,6 +105,10 @@ export function FuelMap({
       fuelTypeRef.current,
       visiblePrices,
       selectedIdRef.current,
+      (brand) => {
+        const id = brandImageIdFor(brand);
+        return brandImagesRef.current.has(id) ? id : '';
+      },
     );
     const pills = new Map<string, { key: string; label: string; fresh: string }>();
     for (const feature of data.features) {
@@ -129,7 +137,7 @@ export function FuelMap({
     map.on('load', () => {
       map.addSource('stations', {
         type: 'geojson',
-        data: stationFeatures([], fuelTypeRef.current, [], null),
+        data: stationFeatures([], fuelTypeRef.current, [], null, () => ''),
         cluster: true,
         clusterMaxZoom: 13,
         clusterRadius: 48,
@@ -179,6 +187,51 @@ export function FuelMap({
           'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 3, 0],
         },
       });
+
+      // Small brand chip on the pin's top-right corner; only stations whose
+      // canonical brand maps to a vendored logo carry a non-empty `logo`.
+      const addBrandLayer = () => {
+        map.addLayer({
+          id: 'station-brand',
+          type: 'symbol',
+          source: 'stations',
+          filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'logo'], '']],
+          layout: {
+            'icon-image': ['get', 'logo'],
+            'icon-size': 0.55,
+            'icon-allow-overlap': true,
+          },
+          paint: {
+            'icon-translate': [18, -18],
+          },
+        });
+        addPinInteraction('station-brand');
+      };
+
+      const loadBrandImages = () => {
+        let settled = 0;
+        const done = () => {
+          if (mapRef.current !== map) return;
+          if (++settled === BRAND_LOGO_FILES.length) {
+            addBrandLayer();
+            updateSource();
+          }
+        };
+        for (const file of BRAND_LOGO_FILES) {
+          const id = brandLogoImageId(file);
+          const image = new Image();
+          image.onload = () => {
+            if (mapRef.current !== map) return;
+            if (!map.hasImage(id)) {
+              map.addImage(id, image, { pixelRatio: 2 });
+            }
+            brandImagesRef.current.add(id);
+            done();
+          };
+          image.onerror = done;
+          image.src = `${import.meta.env.BASE_URL}brands/${file}`;
+        }
+      };
 
       const addPinInteraction = (layerId: string) => {
         map.on('click', layerId, (event: MapLayerMouseEvent) => {
@@ -262,6 +315,7 @@ export function FuelMap({
           map.addImage('servosaurus-pin', pinImage, { pixelRatio: 2 });
         }
         addSymbolPin();
+        loadBrandImages();
         addPricePills();
         updateSource();
       };
