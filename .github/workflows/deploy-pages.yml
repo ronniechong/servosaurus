@@ -55,3 +55,39 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  # healthchecks.io ping — silence or /fail is what alerts; no-op until the
+  # HC_PING_DEPLOY_PAGES secret (full ping URL) is set. Skipped or cancelled
+  # runs ping nothing: cancel-in-progress supersedes deploys routinely, and a
+  # run skipped because its triggering ingest failed is reported by that
+  # ingest's own check.
+  notify:
+    if: always()
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping healthchecks
+        env:
+          HC_PING: ${{ secrets.HC_PING_DEPLOY_PAGES }}
+          R1: ${{ needs.build.result }}
+          R2: ${{ needs.deploy.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HC_PING:-}" ]; then
+            echo "HC_PING secret not set — nothing to ping"
+            exit 0
+          fi
+          for r in "$R1" "$R2"; do
+            if [ "$r" = failure ]; then
+              curl -fsS -m 10 --retry 2 "$HC_PING/fail" || echo "::warning::healthchecks ping failed"
+              exit 0
+            fi
+          done
+          for r in "$R1" "$R2"; do
+            if [ "$r" != success ]; then
+              echo "run $r — nothing to ping"
+              exit 0
+            fi
+          done
+          curl -fsS -m 10 --retry 2 "$HC_PING" || echo "::warning::healthchecks ping failed"

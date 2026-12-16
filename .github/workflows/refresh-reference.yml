@@ -85,3 +85,25 @@ jobs:
         with:
           path: work/cache/servosaver-reference
           key: servosaver-reference-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # healthchecks.io ping — silence or /fail is what alerts; no-op until the
+  # HC_PING_REFRESH_REFERENCE secret (full ping URL) is set.
+  notify:
+    if: always()
+    needs: [refresh]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping healthchecks
+        env:
+          HC_PING: ${{ secrets.HC_PING_REFRESH_REFERENCE }}
+          R1: ${{ needs.refresh.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HC_PING:-}" ]; then
+            echo "HC_PING secret not set — nothing to ping"
+            exit 0
+          fi
+          suffix=""
+          [ "$R1" = success ] || suffix="/fail"
+          curl -fsS -m 10 --retry 2 "$HC_PING$suffix" || echo "::warning::healthchecks ping failed"

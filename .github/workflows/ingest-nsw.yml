@@ -1,9 +1,9 @@
 name: ingest-nsw
 
-# Contract §8: 7am / 12pm / 6pm Sydney. The 01:00 UTC run also pulls lovs (reference).
+# Contract §8: 7am / 12pm Sydney. The 01:00 UTC run also pulls lovs (reference).
 on:
   schedule:
-    - cron: "0 20,7 * * *"
+    - cron: "0 20 * * *"
     - cron: "0 1 * * *"
   workflow_dispatch:
     inputs:
@@ -158,3 +158,28 @@ jobs:
 
       - name: Publish
         run: pipeline/publish/publish.sh "$SOURCE"
+
+  # healthchecks.io ping — silence or /fail is what alerts; no-op until the
+  # HC_PING_INGEST_NSW secret (full ping URL) is set.
+  notify:
+    if: always()
+    needs: [ingest, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping healthchecks
+        env:
+          HC_PING: ${{ secrets.HC_PING_INGEST_NSW }}
+          R1: ${{ needs.ingest.result }}
+          R2: ${{ needs.publish.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HC_PING:-}" ]; then
+            echo "HC_PING secret not set — nothing to ping"
+            exit 0
+          fi
+          suffix=""
+          for r in "$R1" "$R2"; do
+            [ "$r" = success ] || suffix="/fail"
+          done
+          curl -fsS -m 10 --retry 2 "$HC_PING$suffix" || echo "::warning::healthchecks ping failed"
