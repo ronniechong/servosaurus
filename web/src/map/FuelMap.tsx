@@ -41,7 +41,7 @@ function stationFeatures(
       const stationPrice = priceForFuel(station, fuelType);
       const price = stationPrice?.price_cpl ?? null;
       const colour = colourScale(price);
-      const priceLabel = price == null ? '' : price.toFixed(1);
+      const priceLabel = price == null ? '-' : price.toFixed(1);
       const fresh = priceColourHex[freshnessColour(stationPrice, nowMs)];
       const logo = logoForBrand(station.brand ?? '');
       return {
