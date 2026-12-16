@@ -128,6 +128,10 @@ Unmapped brand → fuelcheck: the source `brand` string trimmed; servosaver: the
 reference-data brand name for `brandId`; neither available → NULL (shown as unknown).
 Every unmapped value is listed in `meta.json` `unmapped_brands`. Never fails the run.
 
+`brands.csv` also carries an optional `logo` column: `canonical_brand` → badge
+file under `web/public/brands/` (provenance in that folder's README). Web-only;
+the pipeline ignores it.
+
 ### 4.4 Extras (per source, only what the source provides)
 
 | Source | Station `extras` | Price `extras` |
