@@ -35,6 +35,19 @@ export function Footer() {
         contributors.
       </p>
       <p>
+        Brand marks are shown for identification only and belong to their owners. Puma
+        Energy logo reproduced under{' '}
+        <a
+          className={linkClass}
+          href="https://creativecommons.org/licenses/by-sa/3.0/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          CC BY-SA 3.0
+        </a>
+        .
+      </p>
+      <p>
         Prices are as reported by retailers and may be delayed or incorrect — check the
         pump price before paying. Servosaurus is independent and is not affiliated with,
         endorsed by or operated by any government.

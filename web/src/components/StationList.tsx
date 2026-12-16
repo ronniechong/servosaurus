@@ -4,6 +4,7 @@ import type { Station } from '../data/types';
 import { distanceKm, type Coordinates } from '../domain/distance';
 import { isUnavailable, priceForFuel } from '../domain/filter';
 import type { SortMode } from '../domain/sort';
+import { brandLogoFileFor } from '../lib/brandLogos';
 import { FlagBadges } from './FlagBadges';
 import { cn } from '../lib/utils';
 
@@ -92,7 +93,16 @@ export function StationList({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-5 text-slate-900">{station.name}</p>
+            <p className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-slate-900">
+              {brandLogoFileFor(station.brand ?? '') && (
+                <img
+                  src={`${import.meta.env.BASE_URL}brands/${brandLogoFileFor(station.brand ?? '')}`}
+                  alt=""
+                  className="h-5 w-5 shrink-0"
+                />
+              )}
+              <span className="truncate">{station.name}</span>
+            </p>
             <div className="flex min-w-0 items-center gap-1 text-xs leading-4 text-slate-600">
               <span className="min-w-0 truncate">{secondary}</span>
               <FlagBadges flags={price?.flags ?? []} />
