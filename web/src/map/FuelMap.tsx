@@ -57,7 +57,7 @@ function stationFeatures(
           priceLabel,
           colour: priceColourHex[colour],
           fresh,
-          pill: priceLabel ? pillKey(priceLabel, fresh, logo) : '',
+          pill: pillKey(priceLabel, fresh, logo),
           logo,
           selected: station.station_id === selectedId,
         },
