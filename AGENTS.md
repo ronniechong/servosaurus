@@ -4,7 +4,7 @@
 
 Free, serverless fuel-price site for NSW, ACT, Tasmania and Victoria.
 
-- `web/` — static frontend (Vite, React, TypeScript, Tailwind, MapLibre GL) → GitHub Pages
+- `web/` — static frontend (Vite, React, React Router hash routes, TypeScript, Tailwind, MapLibre GL) → GitHub Pages
 - `pipeline/` — fetch CLI (Rust) + DuckDB SQL: fetch → validate → normalise → snapshot → publish
 - `config/mappings/` — versioned CSVs: `fuel_types.csv`, `brands.csv`
 - `fixtures/` — redacted API responses; regression/test inputs. Unredacted captures go in

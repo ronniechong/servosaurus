@@ -25,7 +25,7 @@ Prices are as reported by retailers — check the pump price before paying.
 
 ## Repo layout
 
-- `web/` — static frontend (Vite, React, TypeScript, Tailwind, MapLibre GL)
+- `web/` — static frontend (Vite, React, React Router hash routes, TypeScript, Tailwind, MapLibre GL)
 - `pipeline/` — Rust fetch CLI + DuckDB SQL: fetch → validate → normalise →
   snapshot → publish
 - `config/mappings/` — versioned fuel-type and brand mapping CSVs
