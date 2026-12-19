@@ -28,7 +28,8 @@ control remains visible.
 A compact floating panel sits over the map at the top-left on desktop. On mobile it is a
 slide-in drawer, opened from a floating toggle button (which sits beside list and info
 buttons); it contains the logo, title, search, fuel/brand/state/radius/sort filters and the
-locate button. When the map view drifts from the search anchor, "Show stations around here"
+locate button. The logo and title link back to the map (`#/`; also closes the drawer on
+mobile). When the map view drifts from the search anchor, "Show stations around here"
 appears as a floating pill at the bottom of the screen on mobile, inside the panel on desktop.
 
 The station list is hidden by default. A list button in the floating panel toggles it:
