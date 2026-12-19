@@ -1,11 +1,13 @@
+import type { Station } from '../data/types';
+
 export interface OverlayRoute {
   listOpen: boolean;
   infoOpen: boolean;
-  stationId: string | null;
+  stationKey: string | null;
   known: boolean;
 }
 
-const BASE: OverlayRoute = { listOpen: false, infoOpen: false, stationId: null, known: true };
+const BASE: OverlayRoute = { listOpen: false, infoOpen: false, stationKey: null, known: true };
 const UNKNOWN: OverlayRoute = { ...BASE, known: false };
 
 function decode(segment: string): string | null {
@@ -21,21 +23,70 @@ export function parseOverlayPath(pathname: string): OverlayRoute {
   if (segments.length === 0) return BASE;
   const [head, param] = segments;
   if (head === 'list' && segments.length <= 2) {
-    const stationId = param === undefined ? null : decode(param);
-    return stationId === null && param !== undefined
+    const stationKey = param === undefined ? null : decode(param);
+    return stationKey === null && param !== undefined
       ? UNKNOWN
-      : { listOpen: true, infoOpen: false, stationId, known: true };
+      : { listOpen: true, infoOpen: false, stationKey, known: true };
   }
   if (head === 'station' && segments.length === 2) {
-    const stationId = decode(param);
-    return stationId === null ? UNKNOWN : { listOpen: false, infoOpen: false, stationId, known: true };
+    const stationKey = decode(param);
+    return stationKey === null ? UNKNOWN : { listOpen: false, infoOpen: false, stationKey, known: true };
   }
   if (head === 'info' && segments.length === 1) {
-    return { listOpen: false, infoOpen: true, stationId: null, known: true };
+    return { listOpen: false, infoOpen: true, stationKey: null, known: true };
   }
   return UNKNOWN;
 }
 
-export function stationPath(stationId: string): string {
-  return `/station/${encodeURIComponent(stationId)}`;
+export function stationPath(stationKey: string): string {
+  return `/station/${encodeURIComponent(stationKey)}`;
+}
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export interface StationSlugIndex {
+  /** URL-safe slug for a station id, or null when the id is unknown. */
+  slugOf(stationId: string): string | null;
+  /** Resolve a URL station key (slug or raw station id) back to the station. */
+  byKey(key: string): Station | undefined;
+}
+
+// Slugs come from name+suburb so URLs stay readable (source ids like VIC's
+// base64 hashes are not); collisions get a deterministic "-N" suffix ordered
+// by station_id. Names that already end with the suburb skip the suffix
+// ("Shell Reddy Express Coffs Harbour" stays "…-coffs-harbour").
+export function buildStationSlugs(stations: Station[]): StationSlugIndex {
+  const groups = new Map<string, Station[]>();
+  for (const station of stations) {
+    const nameSlug = slugify(station.name);
+    const areaSlug = slugify(station.suburb ?? station.state);
+    const base = !nameSlug
+      ? station.station_id
+      : areaSlug && nameSlug.endsWith(areaSlug)
+        ? nameSlug
+        : slugify(`${nameSlug}-${areaSlug}`);
+    const group = groups.get(base) ?? [];
+    group.push(station);
+    groups.set(base, group);
+  }
+  const idToSlug = new Map<string, string>();
+  const keyToStation = new Map<string, Station>();
+  for (const [base, group] of groups) {
+    group.sort((a, b) => a.station_id.localeCompare(b.station_id));
+    group.forEach((station, index) => {
+      const slug = base ? (index === 0 ? base : `${base}-${index + 1}`) : station.station_id;
+      idToSlug.set(station.station_id, slug);
+      keyToStation.set(slug, station);
+      keyToStation.set(station.station_id, station);
+    });
+  }
+  return {
+    slugOf: (stationId) => idToSlug.get(stationId) ?? null,
+    byKey: (key) => keyToStation.get(key),
+  };
 }
