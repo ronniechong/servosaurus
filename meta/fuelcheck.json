@@ -1,0 +1,21 @@
+{
+  "last_attempt_at": "2026-12-19T06:02:20Z",
+  "last_success_at": "2026-12-19T06:02:20Z",
+  "status": "ok",
+  "calls_this_run": 3,
+  "calls_month_to_date": 52,
+  "calls_month_estimate": 85,
+  "station_count": 3308,
+  "price_rows": 9705,
+  "excluded_ev_rows": 913,
+  "outlier_rows": 3,
+  "flag_counts": {
+    "in_doubt": 14,
+    "outlier": 3,
+    "placeholder": 0,
+    "stale": 178
+  },
+  "unmapped_brands": [
+    "Solar Hub Charge"
+  ]
+}
