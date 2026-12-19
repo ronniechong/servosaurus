@@ -53,7 +53,7 @@ export function ControlPanel({
               onClick={onClose}
               aria-label="Servosaurus home"
               data-goatcounter-click="cta-home"
-              className="-m-1 flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 hover:bg-slate-100"
+              className="flex min-w-0 flex-1 items-center gap-2"
             >
               <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-6 w-6" />
               <div className="min-w-0 flex-1">
