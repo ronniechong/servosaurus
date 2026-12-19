@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { config } from './config';
 import { ControlPanel } from './components/ControlPanel';
@@ -7,6 +7,7 @@ import { InfoModal } from './components/InfoModal';
 import { MobileToolbar } from './components/MobileToolbar';
 import { StationDetail } from './components/StationDetail';
 import { StationListOverlay } from './components/StationListOverlay';
+import { TrendsView } from './components/TrendsView';
 import { cn } from './lib/utils';
 import type { StateCode, Station } from './data/types';
 import { distanceKm, type Coordinates } from './domain/distance';
@@ -23,6 +24,7 @@ import {
 } from './hooks/usePersistedState';
 import { useSiteData } from './hooks/useSiteData';
 import { trackEvent } from './lib/analytics';
+import { trendsEnabled as loadTrendsFlag } from './lib/flags';
 import { defaultLocation, detectedAnchor } from './lib/location';
 import { readStringStorage } from './lib/storage';
 import { FuelMap } from './map/FuelMap';
@@ -45,7 +47,16 @@ export default function App() {
   const [mapCenter, setMapCenter] = useState<Coordinates | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const infoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const trendsButtonRef = useRef<HTMLButtonElement | null>(null);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+
+  // null while the Flagsmith flag resolves — the route stays put until we know
+  // whether to open the view or bounce the deep link home.
+  const [trendsFlag, setTrendsFlag] = useState<boolean | null>(null);
+  useEffect(() => {
+    loadTrendsFlag().then(setTrendsFlag);
+  }, []);
+  const trendsOn = trendsFlag === true;
 
   // Overlay states live in the hash route so they are deep-linkable and the
   // browser back/forward buttons move between them:
@@ -54,9 +65,10 @@ export default function App() {
   //   /list/:id    list + selected station (desktop; mobile redirects to /station/:id)
   //   /station/:id station detail
   //   /info        attribution modal
+  //   /trends      price trends (feature-flagged)
   const location = useLocation();
   const navigate = useNavigate();
-  const { listOpen, infoOpen, stationKey, known: routeKnown } =
+  const { listOpen, infoOpen, trendsOpen, stationKey, known: routeKnown } =
     parseOverlayPath(location.pathname);
 
   const stations = useMemo(() => siteData?.stations ?? [], [siteData]);
@@ -191,6 +203,11 @@ export default function App() {
     trackEvent('cta-brand', 'Brand toggled', `brand=${encodeURIComponent(brand)}&on=${on}`);
   }
 
+  function openTrends() {
+    trackEvent('cta-trends', 'Trends opened');
+    go('/trends');
+  }
+
   function toggleState(state: StateCode) {
     setSelectedStates((current) =>
       current.includes(state)
@@ -204,7 +221,7 @@ export default function App() {
   if (!isDesktop && listOpen && stationKey) {
     return <Navigate to={stationPath(stationKey)} replace />;
   }
-  if (!routeKnown) {
+  if (!routeKnown || (trendsOpen && trendsFlag === false)) {
     return <Navigate to="/" replace />;
   }
 
@@ -249,6 +266,8 @@ export default function App() {
         onOpenPanel={() => setPanelOpen(true)}
         onToggleList={toggleList}
         onOpenInfo={() => go('/info')}
+        onOpenTrends={openTrends}
+        trendsEnabled={trendsOn}
       />
 
       <ControlPanel
@@ -257,7 +276,10 @@ export default function App() {
         listOpen={listOpen}
         onToggleList={toggleList}
         onOpenInfo={() => go('/info')}
+        onOpenTrends={openTrends}
+        trendsEnabled={trendsOn}
         infoButtonRef={infoButtonRef}
+        trendsButtonRef={trendsButtonRef}
         filters={{
           query,
           onQueryChange,
@@ -329,6 +351,7 @@ export default function App() {
       <StationDetail
         station={isDesktop || !listOpen ? selectedStation : null}
         favourites={favourites}
+        trendsEnabled={trendsOn}
         onToggleFavourite={(stationId) => toggleFavourite(stationId, 'detail')}
         onClose={() => closeTo(listOpen ? '/list' : '/')}
       />
@@ -337,6 +360,13 @@ export default function App() {
         open={infoOpen}
         onClose={() => closeTo('/')}
         returnFocusRef={infoButtonRef}
+      />
+
+      <TrendsView
+        open={trendsOpen && trendsOn}
+        defaultFuel={activeFuelType}
+        onClose={() => closeTo('/')}
+        returnFocusRef={trendsButtonRef}
       />
     </div>
   );

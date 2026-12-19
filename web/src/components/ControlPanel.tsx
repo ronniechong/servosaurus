@@ -1,4 +1,4 @@
-import { ChevronDown, Info, List, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, Info, List, SlidersHorizontal, TrendingUp, X } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -11,7 +11,10 @@ interface ControlPanelProps {
   listOpen: boolean;
   onToggleList: () => void;
   onOpenInfo: () => void;
+  onOpenTrends: () => void;
+  trendsEnabled: boolean;
   infoButtonRef: RefObject<HTMLButtonElement | null>;
+  trendsButtonRef: RefObject<HTMLButtonElement | null>;
   filters: Omit<FiltersProps, 'filtersOpen'>;
   viewDrifted: boolean;
   onSearchMapArea: () => void;
@@ -25,7 +28,10 @@ export function ControlPanel({
   listOpen,
   onToggleList,
   onOpenInfo,
+  onOpenTrends,
+  trendsEnabled,
   infoButtonRef,
+  trendsButtonRef,
   filters,
   viewDrifted,
   onSearchMapArea,
@@ -78,6 +84,20 @@ export function ControlPanel({
             >
               <List className="h-4 w-4" />
             </Button>
+            {trendsEnabled ? (
+              <Button
+                ref={trendsButtonRef}
+                variant="outline"
+                size="icon"
+                className="hidden h-8 w-8 lg:inline-flex"
+                onClick={onOpenTrends}
+                title="Price trends"
+                aria-label="Open price trends"
+                data-goatcounter-click="cta-trends"
+              >
+                <TrendingUp className="h-4 w-4" />
+              </Button>
+            ) : null}
             <Button
               ref={infoButtonRef}
               variant="outline"

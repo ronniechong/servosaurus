@@ -1,0 +1,116 @@
+name: aggregate-trends
+
+# Contract §9: rebuild trends/*.json on the data branch from every snapshot Parquet in
+# the private HF dataset. Runs after each successful daily-snapshot; full recompute each
+# run so outputs are idempotent.
+
+on:
+  workflow_run:
+    workflows: [daily-snapshot]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aggregate:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DUCKDB_VERSION: "2.0.1"
+      DUCKDB_SHA256: "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca"
+      HF_HUB_VERSION: "2.5.0"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install DuckDB CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/duckdb.tar.gz \
+            "https://github.com/duckdb/duckdb/releases/download/v${DUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          echo "${DUCKDB_SHA256}  /tmp/duckdb.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/duckdb.tar.gz -C "$HOME/.local/bin" duckdb
+          rm -f /tmp/duckdb.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/duckdb" --version
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install hf CLI
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --quiet "huggingface_hub==${HF_HUB_VERSION}"
+          hf version
+
+      - name: Download snapshots from Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET: ${{ vars.HF_DATASET }}
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          set -euo pipefail
+          [[ -n "${HF_TOKEN:-}" ]] || { echo "::error::HF_TOKEN secret is not set"; exit 1; }
+          [[ -n "${HF_DATASET:-}" ]] || { echo "::error::HF_DATASET repo variable is not set"; exit 1; }
+          hf download "$HF_DATASET" --repo-type dataset \
+            --include "snapshots/**/*.parquet" --local-dir work/hf
+
+      - name: Build trend aggregates
+        run: pipeline/sql/trends/trends.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-trends
+          path: work/site/trends
+
+  publish:
+    needs: aggregate
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: data-branch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-trends
+          path: work/site/trends
+
+      - name: Publish
+        run: pipeline/publish/publish-trends.sh
+
+  # healthchecks.io ping — silence or /fail is what alerts; no-op until the
+  # HC_PING_AGGREGATE_TRENDS secret (full ping URL) is set.
+  notify:
+    if: always()
+    needs: [aggregate, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping healthchecks
+        env:
+          HC_PING: ${{ secrets.HC_PING_AGGREGATE_TRENDS }}
+          R1: ${{ needs.aggregate.result }}
+          R2: ${{ needs.publish.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HC_PING:-}" ]; then
+            echo "HC_PING secret not set — nothing to ping"
+            exit 0
+          fi
+          suffix=""
+          for r in "$R1" "$R2"; do
+            [ "$r" = success ] || suffix="/fail"
+          done
+          curl -fsS -m 10 --retry 2 "$HC_PING$suffix" || echo "::warning::healthchecks ping failed"

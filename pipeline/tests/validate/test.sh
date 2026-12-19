@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate lane test (contract §3/§10). Run from the repo root:
+# Validate lane test (contract §3/§11). Run from the repo root:
 #   bash pipeline/tests/validate/test.sh
 # Good day-1/day-2 fixtures must pass; each broken case (generated from
 # fixtures/ by make_broken.py) must fail with its expected check name, or

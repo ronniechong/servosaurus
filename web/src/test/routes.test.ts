@@ -12,6 +12,7 @@ describe('parseOverlayPath', () => {
     expect(parseOverlayPath('/')).toEqual({
       listOpen: false,
       infoOpen: false,
+      trendsOpen: false,
       stationKey: null,
       known: true,
     });
@@ -21,6 +22,7 @@ describe('parseOverlayPath', () => {
     expect(parseOverlayPath('/list')).toEqual({
       listOpen: true,
       infoOpen: false,
+      trendsOpen: false,
       stationKey: null,
       known: true,
     });
@@ -30,6 +32,7 @@ describe('parseOverlayPath', () => {
     expect(parseOverlayPath('/list/some-station')).toEqual({
       listOpen: true,
       infoOpen: false,
+      trendsOpen: false,
       stationKey: 'some-station',
       known: true,
     });
@@ -39,6 +42,7 @@ describe('parseOverlayPath', () => {
     expect(parseOverlayPath('/station/xyz')).toEqual({
       listOpen: false,
       infoOpen: false,
+      trendsOpen: false,
       stationKey: 'xyz',
       known: true,
     });
@@ -48,6 +52,17 @@ describe('parseOverlayPath', () => {
     expect(parseOverlayPath('/info')).toEqual({
       listOpen: false,
       infoOpen: true,
+      trendsOpen: false,
+      stationKey: null,
+      known: true,
+    });
+  });
+
+  it('maps /trends to the trends view', () => {
+    expect(parseOverlayPath('/trends')).toEqual({
+      listOpen: false,
+      infoOpen: false,
+      trendsOpen: true,
       stationKey: null,
       known: true,
     });
@@ -64,6 +79,7 @@ describe('parseOverlayPath', () => {
     '/list/a/b',
     '/station/a/b',
     '/info/x',
+    '/trends/x',
     '/%',
     '/station/%',
   ])('treats %s as unknown', (path) => {

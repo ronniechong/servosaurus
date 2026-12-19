@@ -1,6 +1,6 @@
 import type { LatestFile, MetaFile, StateCode, Station, StationGeoJson } from './types';
 
-async function fetchJson<T>(path: string): Promise<T> {
+export async function fetchJson<T>(path: string): Promise<T> {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`Could not load ${path}: ${response.status}`);
   return (await response.json()) as T;

@@ -10,8 +10,8 @@ Free, serverless fuel-price site for NSW, ACT, Tasmania and Victoria.
 - `fixtures/` — redacted API responses; regression/test inputs. Unredacted captures go in
   gitignored `scratch/` only — never commit them.
 - `docs/` — technical docs (data model, pipeline ops)
-- `.github/workflows/` — ingest-nsw, ingest-vic, refresh-reference, aggregate-and-deploy,
-  daily-snapshot, gitleaks
+- `.github/workflows/` — ingest-nsw, ingest-vic, refresh-reference, deploy-pages,
+  daily-snapshot, aggregate-trends, gitleaks
 
 Daily history lives in a private Hugging Face dataset (Parquet snapshots), not in this repo.
 

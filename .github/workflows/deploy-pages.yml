@@ -7,7 +7,7 @@ on:
       - "web/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_run:
-    workflows: [ingest-nsw, ingest-vic]
+    workflows: [ingest-nsw, ingest-vic, aggregate-trends]
     types: [completed]
   workflow_dispatch:
 
@@ -36,7 +36,11 @@ jobs:
           corepack enable
           corepack prepare pnpm@10.34.10 --activate
       - run: pnpm --dir web install --frozen-lockfile
+      # Client-side Flagsmith key is public by design (it ships in the bundle);
+      # it lives in an Actions variable, not a secret. Absent → trends feature off.
       - run: pnpm --dir web build
+        env:
+          VITE_FLAGSMITH_ENV_KEY: ${{ vars.VITE_FLAGSMITH_ENV_KEY }}
       - name: Copy the data branch into dist/data
         run: |
           mkdir -p web/dist/data
