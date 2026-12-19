@@ -49,6 +49,14 @@ a left drawer on desktop, or a bottom sheet on mobile. Each variant has a close 
 
 Tapping a pin or list row opens the station detail (desktop popup, mobile sheet — D4).
 
+Overlay states are hash-routed (GitHub Pages can't serve deep paths), so they are
+deep-linkable and browser back/forward moves between them: `#/` map only,
+`#/list` station list, `#/list/<id>` list + selected station (desktop only — on
+mobile it normalises to `#/station/<id>` because the detail card and list sheet
+share the bottom edge), `#/station/<id>` station detail, `#/info` attribution
+modal. Closing an overlay returns to the previous in-app route, or to `#/` when
+the URL was opened directly.
+
 Station detail: name, brand, address, every fuel price with its "updated" time and badges,
 opening hours (VIC only, shown only when present), a favourite star toggle beside the
 close button (same state as the list rows), directions link
