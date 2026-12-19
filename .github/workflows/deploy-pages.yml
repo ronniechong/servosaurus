@@ -37,10 +37,10 @@ jobs:
           corepack prepare pnpm@10.34.10 --activate
       - run: pnpm --dir web install --frozen-lockfile
       # Client-side Flagsmith key is public by design (it ships in the bundle);
-      # it lives in an Actions variable, not a secret. Absent → trends feature off.
+      # stored as a secret for opacity. Absent → trends feature off.
       - run: pnpm --dir web build
         env:
-          VITE_FLAGSMITH_ENV_KEY: ${{ vars.VITE_FLAGSMITH_ENV_KEY }}
+          VITE_FLAGSMITH_ENV_KEY: ${{ secrets.VITE_FLAGSMITH_ENV_KEY }}
       - name: Copy the data branch into dist/data
         run: |
           mkdir -p web/dist/data
