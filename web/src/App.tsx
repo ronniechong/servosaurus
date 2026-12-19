@@ -12,7 +12,7 @@ import type { StateCode, Station } from './data/types';
 import { distanceKm, type Coordinates } from './domain/distance';
 import { filterStations } from './domain/filter';
 import { fuelTypesFor } from './domain/fuels';
-import { parseOverlayPath, stationPath } from './domain/routes';
+import { buildStationSlugs, parseOverlayPath, stationPath } from './domain/routes';
 import { sortStations, type SortMode } from './domain/sort';
 import { useLocationSearch } from './hooks/useLocationSearch';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -56,7 +56,7 @@ export default function App() {
   //   /info        attribution modal
   const location = useLocation();
   const navigate = useNavigate();
-  const { listOpen, infoOpen, stationId: selectedStationId, known: routeKnown } =
+  const { listOpen, infoOpen, stationKey, known: routeKnown } =
     parseOverlayPath(location.pathname);
 
   const stations = useMemo(() => siteData?.stations ?? [], [siteData]);
@@ -122,8 +122,8 @@ export default function App() {
   const viewDrifted =
     mapCenter !== null &&
     distanceKm(mapCenter, effectiveLocation) > Math.max(0.5, radiusKm * 0.2);
-  const selectedStation =
-    stations.find((station) => station.station_id === selectedStationId) ?? null;
+  const slugIndex = useMemo(() => buildStationSlugs(stations), [stations]);
+  const selectedStation = (stationKey ? slugIndex.byKey(stationKey) : undefined) ?? null;
   const mixesBorderSources =
     filteredStations.some((station) => station.state === 'VIC') &&
     filteredStations.some((station) => station.state === 'NSW' || station.state === 'ACT');
@@ -132,17 +132,23 @@ export default function App() {
   // can go back (restoring the exact prior route) only when there is one.
   const cameFromApp = (location.state as { nav?: boolean } | null)?.nav === true;
 
-  function go(path: string) {
-    navigate(path, { state: { nav: true } });
+  function go(path: string, replace = false) {
+    navigate(path, { replace, state: { nav: replace ? cameFromApp : true } });
   }
 
   function closeTo(path: string) {
     if (cameFromApp) navigate(-1);
-    else navigate(path);
+    // Deep links have no in-app entry to return to — replacing keeps a
+    // just-closed overlay out of the back stack.
+    else navigate(path, { replace: true });
+  }
+
+  function stationPathFor(station: Station) {
+    return stationPath(slugIndex.slugOf(station.station_id) ?? station.station_id);
   }
 
   function toggleList() {
-    if (listOpen) go(selectedStationId ? stationPath(selectedStationId) : '/');
+    if (listOpen) go(selectedStation ? stationPathFor(selectedStation) : '/');
     else go('/list');
   }
 
@@ -152,11 +158,12 @@ export default function App() {
       'Station selected',
       `station=${encodeURIComponent(stationId)}&source=${source}`,
     );
-    go(
-      source === 'list' && isDesktop
-        ? `/list/${encodeURIComponent(stationId)}`
-        : stationPath(stationId),
-    );
+    const key = slugIndex.slugOf(stationId) ?? stationId;
+    const path =
+      isDesktop && listOpen ? `/list/${encodeURIComponent(key)}` : stationPath(key);
+    // Switching stations replaces rather than stacks, so closing the card does
+    // not walk back through every previously viewed station.
+    go(path, selectedStation !== null);
   }
 
   function toggleFavourite(stationId: string, source: 'list' | 'detail') {
@@ -194,8 +201,8 @@ export default function App() {
 
   // The detail card and list sheet share the bottom edge on mobile, so a
   // list+station URL is only meaningful on desktop.
-  if (!isDesktop && listOpen && selectedStationId) {
-    return <Navigate to={stationPath(selectedStationId)} replace />;
+  if (!isDesktop && listOpen && stationKey) {
+    return <Navigate to={stationPath(stationKey)} replace />;
   }
   if (!routeKnown) {
     return <Navigate to="/" replace />;
@@ -230,7 +237,7 @@ export default function App() {
         fuelType={activeFuelType}
         center={center}
         zoom={activeLocation ? 12 : config.defaultZoom}
-        selectedId={selectedStationId}
+        selectedId={selectedStation?.station_id ?? null}
         userLocation={activeLocation}
         onSelect={(stationId) => selectStation(stationId, 'map')}
         onViewChange={setMapCenter}
@@ -290,14 +297,14 @@ export default function App() {
 
       <StationListOverlay
         open={listOpen}
-        onClose={() => closeTo(selectedStationId ? stationPath(selectedStationId) : '/')}
+        onClose={() => closeTo(selectedStation ? stationPathFor(selectedStation) : '/')}
         listProps={{
           stations: sortedStations,
           totalCount: sortedStations.length,
           fuelType: activeFuelType,
           origin: effectiveLocation,
           favourites,
-          selectedId: selectedStationId,
+          selectedId: selectedStation?.station_id ?? null,
           sortMode,
           onSortModeChange: (mode: SortMode) => {
             setSortMode(mode);

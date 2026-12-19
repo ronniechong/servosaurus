@@ -51,11 +51,15 @@ Tapping a pin or list row opens the station detail (desktop popup, mobile sheet 
 
 Overlay states are hash-routed (GitHub Pages can't serve deep paths), so they are
 deep-linkable and browser back/forward moves between them: `#/` map only,
-`#/list` station list, `#/list/<id>` list + selected station (desktop only — on
-mobile it normalises to `#/station/<id>` because the detail card and list sheet
-share the bottom edge), `#/station/<id>` station detail, `#/info` attribution
-modal. Closing an overlay returns to the previous in-app route, or to `#/` when
-the URL was opened directly.
+`#/list` station list, `#/list/<slug>` list + selected station (desktop only — on
+mobile it normalises to `#/station/<slug>` because the detail card and list sheet
+share the bottom edge), `#/station/<slug>` station detail, `#/info` attribution
+modal. Station keys are readable slugs derived from name+suburb
+(`shell-reddy-express-coffs-harbour`; collisions get `-2`, `-3`, …) — raw source
+ids still resolve. Switching stations replaces the history entry rather than
+stacking, so closing the detail never walks back through previously viewed
+stations. Closing an overlay returns to the previous in-app route, or to `#/`
+(replacing the deep-link entry) when the URL was opened directly.
 
 Station detail: name, brand, address, every fuel price with its "updated" time and badges,
 opening hours (VIC only, shown only when present), a favourite star toggle beside the
