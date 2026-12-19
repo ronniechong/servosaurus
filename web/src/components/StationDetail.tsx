@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Station } from '../data/types';
 import { isUnavailable } from '../domain/filter';
@@ -27,9 +27,13 @@ function formatUpdated(iso: string | null): string {
 
 export function StationDetail({
   station,
+  favourites,
+  onToggleFavourite,
   onClose,
 }: {
   station: Station | null;
+  favourites: Set<string>;
+  onToggleFavourite: (stationId: string) => void;
   onClose: () => void;
 }) {
   // `shown` keeps the last station while the exit animation plays, so a null `station`
@@ -40,6 +44,7 @@ export function StationDetail({
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${shown.lat},${shown.lon}`;
   const logoFile = brandLogoFileFor(shown.brand ?? '');
+  const favourite = favourites.has(shown.station_id);
   return (
     <aside
       className={cn(
@@ -62,15 +67,26 @@ export function StationDetail({
             <p className="text-sm text-slate-600">{shown.brand ?? 'Unknown brand'}</p>
           </div>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          aria-label="Close station detail"
-          data-goatcounter-click="cta-detail-close"
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        <div className="flex shrink-0 items-center">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onToggleFavourite(shown.station_id)}
+            aria-label={favourite ? 'Remove favourite' : 'Add favourite'}
+            className="text-amber-500 hover:bg-amber-50"
+          >
+            <Star className={cn('h-4 w-4', favourite && 'fill-amber-400')} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label="Close station detail"
+            data-goatcounter-click="cta-detail-close"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
       <p className="mt-2 text-sm text-slate-700">{shown.address}</p>
 

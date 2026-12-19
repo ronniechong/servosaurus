@@ -16,7 +16,7 @@ files; the browser never calls a fuel API.
 | Search | Name, brand, suburb, postcode (client-side) |
 | Near me | GPS, postcode/suburb, street address; radius 2 / 5 / 10 / 25 km |
 | Map area search | "Show stations around here" re-anchors the radius to the current view |
-| Favourites | Star a station; stored in `localStorage`; bypass the radius and group on top of the list |
+| Favourites | Star a station in the list or the detail panel; stored in `localStorage`; bypass the radius and group on top of the list |
 | Trust | "Prices as at" per state, VIC ≥24 h note, per-price quality badges, attribution modal |
 
 ## 2. Layout
@@ -50,7 +50,8 @@ a left drawer on desktop, or a bottom sheet on mobile. Each variant has a close 
 Tapping a pin or list row opens the station detail (desktop popup, mobile sheet — D4).
 
 Station detail: name, brand, address, every fuel price with its "updated" time and badges,
-opening hours (VIC only, shown only when present), directions link
+opening hours (VIC only, shown only when present), a favourite star toggle beside the
+close button (same state as the list rows), directions link
 (`https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` — a link, not an embed).
 
 ## 3. Price display rules

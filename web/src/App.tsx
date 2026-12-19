@@ -126,7 +126,7 @@ export default function App() {
     );
   }
 
-  function toggleFavourite(stationId: string) {
+  function toggleFavourite(stationId: string, source: 'list' | 'detail') {
     const on = !favourites.has(stationId);
     setFavourites((current) => {
       const next = new Set(current);
@@ -134,7 +134,11 @@ export default function App() {
       else next.add(stationId);
       return next;
     });
-    trackEvent('cta-favourite', 'Favourite toggled', `station=${encodeURIComponent(stationId)}&on=${on}`);
+    trackEvent(
+      'cta-favourite',
+      'Favourite toggled',
+      `station=${encodeURIComponent(stationId)}&on=${on}&source=${source}`,
+    );
   }
 
   function toggleBrand(brand: string) {
@@ -263,7 +267,7 @@ export default function App() {
             // close the sheet so the detail has the space.
             if (!isDesktop) setListOpen(false);
           },
-          onToggleFavourite: toggleFavourite,
+          onToggleFavourite: (stationId: string) => toggleFavourite(stationId, 'list'),
         }}
       />
 
@@ -280,6 +284,8 @@ export default function App() {
           card while the sheet is open. It returns (with the same station) when it closes. */}
       <StationDetail
         station={isDesktop || !listOpen ? selectedStation : null}
+        favourites={favourites}
+        onToggleFavourite={(stationId) => toggleFavourite(stationId, 'detail')}
         onClose={() => setSelectedStationId(null)}
       />
 
