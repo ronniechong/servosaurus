@@ -3,11 +3,18 @@ import type { Station } from '../data/types';
 export interface OverlayRoute {
   listOpen: boolean;
   infoOpen: boolean;
+  trendsOpen: boolean;
   stationKey: string | null;
   known: boolean;
 }
 
-const BASE: OverlayRoute = { listOpen: false, infoOpen: false, stationKey: null, known: true };
+const BASE: OverlayRoute = {
+  listOpen: false,
+  infoOpen: false,
+  trendsOpen: false,
+  stationKey: null,
+  known: true,
+};
 const UNKNOWN: OverlayRoute = { ...BASE, known: false };
 
 function decode(segment: string): string | null {
@@ -26,14 +33,17 @@ export function parseOverlayPath(pathname: string): OverlayRoute {
     const stationKey = param === undefined ? null : decode(param);
     return stationKey === null && param !== undefined
       ? UNKNOWN
-      : { listOpen: true, infoOpen: false, stationKey, known: true };
+      : { ...BASE, listOpen: true, stationKey };
   }
   if (head === 'station' && segments.length === 2) {
     const stationKey = decode(param);
-    return stationKey === null ? UNKNOWN : { listOpen: false, infoOpen: false, stationKey, known: true };
+    return stationKey === null ? UNKNOWN : { ...BASE, stationKey };
   }
   if (head === 'info' && segments.length === 1) {
-    return { listOpen: false, infoOpen: true, stationKey: null, known: true };
+    return { ...BASE, infoOpen: true };
+  }
+  if (head === 'trends' && segments.length === 1) {
+    return { ...BASE, trendsOpen: true };
   }
   return UNKNOWN;
 }

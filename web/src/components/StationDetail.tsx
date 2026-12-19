@@ -2,10 +2,12 @@ import { Star, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Station } from '../data/types';
 import { isUnavailable } from '../domain/filter';
+import { useStationHistory } from '../hooks/useStationHistory';
 import { brandLogoFileFor } from '../lib/brandLogos';
 import { cn } from '../lib/utils';
 import { Button } from './Button';
 import { FlagBadges } from './FlagBadges';
+import { Sparkline } from './Sparkline';
 
 const dayLabels: Record<string, string> = {
   mon: 'Mon',
@@ -28,11 +30,13 @@ function formatUpdated(iso: string | null): string {
 export function StationDetail({
   station,
   favourites,
+  trendsEnabled,
   onToggleFavourite,
   onClose,
 }: {
   station: Station | null;
   favourites: Set<string>;
+  trendsEnabled: boolean;
   onToggleFavourite: (stationId: string) => void;
   onClose: () => void;
 }) {
@@ -40,6 +44,7 @@ export function StationDetail({
   // slides the card out instead of unmounting it mid-frame.
   const [shown, setShown] = useState<Station | null>(station);
   if (station && station !== shown) setShown(station);
+  const history = useStationHistory(shown?.station_id, trendsEnabled);
   if (!shown) return null;
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${shown.lat},${shown.lon}`;
@@ -115,6 +120,11 @@ export function StationDetail({
                     <span className="text-xs text-slate-500"> c/L</span>
                   </>
                 )}
+                {history?.[price.fuel_type] && history[price.fuel_type].length > 0 ? (
+                  <div className="mt-0.5 flex justify-end">
+                    <Sparkline points={history[price.fuel_type]} />
+                  </div>
+                ) : null}
               </div>
             </div>
           ))}

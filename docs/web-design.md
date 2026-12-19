@@ -62,6 +62,13 @@ stacking, so closing the detail never walks back through previously viewed
 stations. Closing an overlay returns to the previous in-app route, or to `#/`
 (replacing the deep-link entry) when the URL was opened directly.
 
+`#/trends` opens the price-trends view, gated by the Flagsmith feature flag
+`servosaurus-trends`: when the flag is off — or no Flagsmith environment key was
+baked into the build — the header icon stays hidden and the route redirects to
+`#/`. The client-side environment key is public by design (it ships in the
+bundle); it comes from the `VITE_FLAGSMITH_ENV_KEY` Actions variable in CI and
+the repo-root `.env` locally.
+
 Station detail: name, brand, address, every fuel price with its "updated" time and badges,
 opening hours (VIC only, shown only when present), a favourite star toggle beside the
 close button (same state as the list rows), directions link
@@ -108,6 +115,8 @@ close button (same state as the list rows), directions link
 | `stations.geojson` | ~1.2 MB | First (map pins) |
 | `latest/{nsw,act,vic}.json` | ~1.9 / 0.05 / 1.9 MB | In parallel after meta; state toggles can skip one |
 | `postcodes.json` (new, §7) | ~0.3 MB est. | On first postcode search |
+| `trends/meta.json` + `state-fuel-daily.json` + `brand-fuel-weekly.json` | < ~150 KB | On opening `#/trends` |
+| `trends/stations/shard-NNN.json` | < ~200 KB each (128 shards) | Lazily, per station-detail open (cached in memory) |
 
 Pages serves gzip/brotli, so first load is expected well under 1 MB transferred.
 All filtering, search and distance (haversine) run in memory; no web workers needed at
@@ -154,3 +163,20 @@ web/src/
    timezone-inferred anchor (Sydney family → Sydney, `Australia/Canberra` → Canberra)
    falling back to **U91 over Melbourne**, with a "use my location" prompt.
 5. **Flagged prices:** shown with badges; a toggle hides them (off by default).
+
+## 9. Price trends (flag `servosaurus-trends`)
+
+Aggregates come from the `aggregate-trends` workflow (contract §9): daily state×fuel
+medians with p10–p90, weekly top-brand medians, and per-station history packed into
+128 `sha256(station_id) mod 128` shards.
+
+- `#/trends` view: median line + p10–p90 band per state (Observable Plot), per-state
+  legend toggles, fuel select, 30d/90d/1y/all range, and a weekly top-brands chart.
+  Footer carries the CC BY-SA aggregate licence + attribution and the daily-snapshot
+  caveat.
+- Station detail: a tiny axis-less sparkline sits under each fuel's price, drawn from
+  the station's shard (fetched on first open, held in memory).
+- Missing snapshot days stay missing — series break at gaps rather than interpolate.
+- Entry: chart icon next to the ⓘ button in the header / mobile toolbar; both hidden
+  when the flag is off. Flag resolves asynchronously on load; until it does, a `#/trends`
+  deep link simply waits, then opens or redirects.
