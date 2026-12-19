@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { config } from './config';
 import { ControlPanel } from './components/ControlPanel';
 import { FreshnessStrip } from './components/FreshnessStrip';
@@ -40,13 +41,27 @@ export default function App() {
     new Set<string>(),
     stringSetCodec,
   );
-  const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
   const [mapCenter, setMapCenter] = useState<Coordinates | null>(null);
-  const [listOpen, setListOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(false);
   const infoButtonRef = useRef<HTMLButtonElement | null>(null);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+
+  // Overlay states live in the hash route so they are deep-linkable and the
+  // browser back/forward buttons move between them:
+  //   /            map only
+  //   /list        station list
+  //   /list/:id    list + selected station (desktop; mobile redirects to /station/:id)
+  //   /station/:id station detail
+  //   /info        attribution modal
+  const location = useLocation();
+  const navigate = useNavigate();
+  const listMatch = useMatch('/list/:stationId?');
+  const stationMatch = useMatch('/station/:stationId');
+  const infoMatch = useMatch('/info');
+  const listOpen = Boolean(listMatch);
+  const infoOpen = Boolean(infoMatch);
+  const selectedStationId =
+    stationMatch?.params.stationId ?? listMatch?.params.stationId ?? null;
 
   const stations = useMemo(() => siteData?.stations ?? [], [siteData]);
   const {
@@ -117,12 +132,38 @@ export default function App() {
     filteredStations.some((station) => station.state === 'VIC') &&
     filteredStations.some((station) => station.state === 'NSW' || station.state === 'ACT');
 
+  // `nav` marks history entries pushed from inside the app, so a close action
+  // can go back (restoring the exact prior route) only when there is one.
+  const cameFromApp = (location.state as { nav?: boolean } | null)?.nav === true;
+
+  function go(path: string) {
+    navigate(path, { state: { nav: true } });
+  }
+
+  function closeTo(path: string) {
+    if (cameFromApp) navigate(-1);
+    else navigate(path);
+  }
+
+  function stationPath(stationId: string) {
+    return `/station/${encodeURIComponent(stationId)}`;
+  }
+
+  function toggleList() {
+    if (listOpen) go(selectedStationId ? stationPath(selectedStationId) : '/');
+    else go('/list');
+  }
+
   function selectStation(stationId: string, source: 'map' | 'list') {
-    setSelectedStationId(stationId);
     trackEvent(
       'cta-station-select',
       'Station selected',
       `station=${encodeURIComponent(stationId)}&source=${source}`,
+    );
+    go(
+      source === 'list' && isDesktop
+        ? `/list/${encodeURIComponent(stationId)}`
+        : stationPath(stationId),
     );
   }
 
@@ -157,6 +198,15 @@ export default function App() {
         ? current.filter((candidate) => candidate !== state)
         : [...current, state],
     );
+  }
+
+  // The detail card and list sheet share the bottom edge on mobile, so a
+  // list+station URL is only meaningful on desktop.
+  if (!isDesktop && listMatch?.params.stationId) {
+    return <Navigate to={stationPath(listMatch.params.stationId)} replace />;
+  }
+  if (!listMatch && !stationMatch && !infoMatch && location.pathname !== '/') {
+    return <Navigate to="/" replace />;
   }
 
   if (loadError) {
@@ -198,16 +248,16 @@ export default function App() {
         panelOpen={panelOpen}
         listOpen={listOpen}
         onOpenPanel={() => setPanelOpen(true)}
-        onToggleList={() => setListOpen((open) => !open)}
-        onOpenInfo={() => setInfoOpen(true)}
+        onToggleList={toggleList}
+        onOpenInfo={() => go('/info')}
       />
 
       <ControlPanel
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
         listOpen={listOpen}
-        onToggleList={() => setListOpen((open) => !open)}
-        onOpenInfo={() => setInfoOpen(true)}
+        onToggleList={toggleList}
+        onOpenInfo={() => go('/info')}
         infoButtonRef={infoButtonRef}
         filters={{
           query,
@@ -248,7 +298,7 @@ export default function App() {
 
       <StationListOverlay
         open={listOpen}
-        onClose={() => setListOpen(false)}
+        onClose={() => closeTo(selectedStationId ? stationPath(selectedStationId) : '/')}
         listProps={{
           stations: sortedStations,
           totalCount: sortedStations.length,
@@ -261,12 +311,7 @@ export default function App() {
             setSortMode(mode);
             trackEvent('cta-sort', 'Sort changed', `mode=${mode}`);
           },
-          onSelect: (station: Station) => {
-            selectStation(station.station_id, 'list');
-            // The detail card and bottom sheet share the bottom edge on mobile —
-            // close the sheet so the detail has the space.
-            if (!isDesktop) setListOpen(false);
-          },
+          onSelect: (station: Station) => selectStation(station.station_id, 'list'),
           onToggleFavourite: (stationId: string) => toggleFavourite(stationId, 'list'),
         }}
       />
@@ -286,12 +331,12 @@ export default function App() {
         station={isDesktop || !listOpen ? selectedStation : null}
         favourites={favourites}
         onToggleFavourite={(stationId) => toggleFavourite(stationId, 'detail')}
-        onClose={() => setSelectedStationId(null)}
+        onClose={() => closeTo(listOpen ? '/list' : '/')}
       />
 
       <InfoModal
         open={infoOpen}
-        onClose={() => setInfoOpen(false)}
+        onClose={() => closeTo('/')}
         returnFocusRef={infoButtonRef}
       />
     </div>
