@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { config } from './config';
 import { ControlPanel } from './components/ControlPanel';
 import { FreshnessStrip } from './components/FreshnessStrip';
@@ -12,6 +12,7 @@ import type { StateCode, Station } from './data/types';
 import { distanceKm, type Coordinates } from './domain/distance';
 import { filterStations } from './domain/filter';
 import { fuelTypesFor } from './domain/fuels';
+import { parseOverlayPath, stationPath } from './domain/routes';
 import { sortStations, type SortMode } from './domain/sort';
 import { useLocationSearch } from './hooks/useLocationSearch';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -55,13 +56,8 @@ export default function App() {
   //   /info        attribution modal
   const location = useLocation();
   const navigate = useNavigate();
-  const listMatch = useMatch('/list/:stationId?');
-  const stationMatch = useMatch('/station/:stationId');
-  const infoMatch = useMatch('/info');
-  const listOpen = Boolean(listMatch);
-  const infoOpen = Boolean(infoMatch);
-  const selectedStationId =
-    stationMatch?.params.stationId ?? listMatch?.params.stationId ?? null;
+  const { listOpen, infoOpen, stationId: selectedStationId, known: routeKnown } =
+    parseOverlayPath(location.pathname);
 
   const stations = useMemo(() => siteData?.stations ?? [], [siteData]);
   const {
@@ -145,10 +141,6 @@ export default function App() {
     else navigate(path);
   }
 
-  function stationPath(stationId: string) {
-    return `/station/${encodeURIComponent(stationId)}`;
-  }
-
   function toggleList() {
     if (listOpen) go(selectedStationId ? stationPath(selectedStationId) : '/');
     else go('/list');
@@ -202,10 +194,10 @@ export default function App() {
 
   // The detail card and list sheet share the bottom edge on mobile, so a
   // list+station URL is only meaningful on desktop.
-  if (!isDesktop && listMatch?.params.stationId) {
-    return <Navigate to={stationPath(listMatch.params.stationId)} replace />;
+  if (!isDesktop && listOpen && selectedStationId) {
+    return <Navigate to={stationPath(selectedStationId)} replace />;
   }
-  if (!listMatch && !stationMatch && !infoMatch && location.pathname !== '/') {
+  if (!routeKnown) {
     return <Navigate to="/" replace />;
   }
 
