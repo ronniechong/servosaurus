@@ -7,7 +7,7 @@ on:
       - "web/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_run:
-    workflows: [ingest-nsw, ingest-vic]
+    workflows: [ingest-nsw, ingest-vic, aggregate-trends]
     types: [completed]
   workflow_dispatch:
 

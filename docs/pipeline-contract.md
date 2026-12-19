@@ -247,17 +247,45 @@ re-running on identical input produces identical rows (no duplicates). Uploaded 
 | `ingest-vic` | `0 23 * * *` (10am Melbourne) | 1 |
 | `refresh-reference` | `30 23 * * *` (VIC reference only) | 3 |
 | `daily-snapshot` | `30 1 * * *` (after the midday NSW run) | 0 |
+| `aggregate-trends` | after each `daily-snapshot` success (`workflow_run`) | 0 |
 
 NSW projection: (2 + 3) × 31 = **155 calls/month** (< 250 M1 target).
 Scheduled runs often start hours late (GitHub queueing); healthchecks.io
 checks alert on a missed day rather than on lateness.
 
-## 9. Pinned tools
+## 9. Trends (`pipeline/sql/trends/` + `pipeline/publish/publish-trends.sh`)
+
+`aggregate-trends` runs after each successful `daily-snapshot` (and on dispatch). It
+downloads every `snapshots/**/*.parquet` from the private HF dataset (`hf download`),
+rebuilds the trend JSONs in full (idempotent — no incremental state to drift), then
+replaces only the `trends/` subtree on the `data` branch (same read-modify-write +
+force-with-lease pattern as §6, inside the `data-branch` concurrency group).
+
+Row filter: rows flagged `outlier` or `placeholder` are excluded; `stale` and
+`in_doubt` rows are kept.
+
+Outputs (`work/site/trends/` → `trends/` on the data branch, served under `data/trends/`):
+
+- `meta.json` — `generated_at`, `epoch`/`through` dates, `fuels`, `states`,
+  `stations`, `shards`.
+- `state-fuel-daily.json` — `[{d, s, f, m, p10, p90, n}]` — per date × state × fuel:
+  median, p10, p90 c/l and station count.
+- `brand-fuel-weekly.json` — `[{w, b, f, m, n}]` — per ISO-week (Monday) × brand × fuel
+  median for the top 15 brands by row count.
+- `stations/shard-NNN.json` (128 files, `NNN` zero-padded) — packed per-station series:
+  `{"e": epoch, "s": {<station_id>: {<fuel>: [[day_offset, price_cpl*10], …]}}}`.
+  Shard = first byte of `sha256(station_id)` mod 128; the web client derives the same
+  shard and lazy-loads it for a station's price history. Empty shards emit `"s": {}`.
+
+Environment for `pipeline/sql/trends/trends.sh`: `TRENDS_SNAPSHOTS` (Parquet glob,
+default `work/hf/snapshots/**/*.parquet`), `TRENDS_NOW`, `TRENDS_OUT`.
+
+## 10. Pinned tools
 
 DuckDB CLI 2.0.1, `hf` CLI 2.5.0, Rust stable pinned via `rust-toolchain.toml`. Actions
 pinned by SHA.
 
-## 10. Tests
+## 11. Tests
 
 - Each SQL/script lane ships `pipeline/tests/<lane>/test.sh`: runs from the repo root,
   builds its own `work/` from `fixtures/` (synthesising `fetch.json` where needed), exits
