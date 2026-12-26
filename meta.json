@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-12-26T07:06:57Z",
+  "licences": {
+    "fuelcheck": {
+      "licence": "CC BY-SA",
+      "attribution": "FuelCheck (NSW Fair Trading), modified",
+      "terms": "https://opendata.transport.nsw.gov.au/dataset/fuelcheck"
+    },
+    "servosaver": {
+      "licence": "CC BY 4.0",
+      "attribution": "© State of Victoria accessed via the Victorian Government Service Victoria Platform",
+      "terms": "https://service.vic.gov.au/find-services/transport-and-driving/servo-saver/help-centre/servo-saver-public-api/terms-and-acceptable-use-policy"
+    }
+  },
+  "sources": {
+    "fuelcheck": {
+      "last_attempt_at": "2026-12-26T07:06:57Z",
+      "last_success_at": "2026-12-26T07:06:57Z",
+      "status": "ok",
+      "calls_this_run": 3,
+      "calls_month_to_date": 87,
+      "calls_month_estimate": 104,
+      "station_count": 3302,
+      "price_rows": 9704,
+      "excluded_ev_rows": 911,
+      "outlier_rows": 3,
+      "flag_counts": {
+        "in_doubt": 12,
+        "outlier": 3,
+        "placeholder": 0,
+        "stale": 201
+      },
+      "unmapped_brands": [
+        "Solar Hub Charge"
+      ]
+    },
+    "servosaver": {
+      "last_attempt_at": "2026-12-26T02:47:04Z",
+      "last_success_at": "2026-12-26T02:47:04Z",
+      "status": "ok",
+      "calls_this_run": 1,
+      "calls_month_to_date": 19,
+      "calls_month_estimate": 23,
+      "station_count": 1772,
+      "price_rows": 7370,
+      "excluded_ev_rows": 0,
+      "outlier_rows": 2,
+      "flag_counts": {
+        "in_doubt": 19,
+        "outlier": 2,
+        "placeholder": 0,
+        "stale": 0
+      },
+      "unmapped_brands": [
+        "a03Ol00000nUvO2IAK"
+      ]
+    }
+  }
+}
