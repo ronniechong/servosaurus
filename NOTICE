@@ -1,0 +1,16 @@
+Servosaurus published fuel price data
+=====================================
+
+Derived from public fuel-price APIs and modified (fuel codes normalised, fields
+filtered, per-price quality flags computed).
+
+NSW/ACT (FuelCheck): © NSW Fair Trading. Licensed Creative Commons Attribution
+Share-Alike; this derived dataset is licensed CC BY-SA 4.0.
+https://opendata.transport.nsw.gov.au/dataset/fuelcheck
+
+VIC (Servo Saver): © State of Victoria accessed via the Victorian Government
+Service Victoria Platform. Licensed CC BY 4.0, subject to the Service Victoria
+API Terms and Acceptable Use Policy.
+https://service.vic.gov.au/find-services/transport-and-driving/servo-saver/help-centre/servo-saver-public-api/terms-and-acceptable-use-policy
+
+Not affiliated with or endorsed by any government.
